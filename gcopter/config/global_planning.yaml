@@ -1,0 +1,81 @@
+MapTopic:                   '/voxel_map'
+# MapTopic:                   '/cloud_topic'
+
+# TargetTopic:                '/move_base_simple/goal'
+TargetTopic:                '/move_base_simple/goal_no'
+
+DilateRadius:               0.25
+VoxelWidth:                 0.15
+
+MapBound:                   [-150.0, 150.0, -150.0, 150.0, 0.0, 5.0]
+
+TimeoutRRT:                 2
+
+MaxVelMag:                  10.0
+
+MaxBdrMag:                  20000.1
+
+MaxTiltAngle:               1.05
+
+MinThrust:                  2.0
+
+MaxThrust:                  12.0
+
+VehicleMass:                0.61
+
+GravAcc:                    9.8
+
+HorizDrag:                  0.70
+
+VertDrag:                   0.80
+
+ParasDrag:                  0.01
+
+SpeedEps:                   0.0001
+
+WeightT:                    40.0
+
+ChiVec:                     [1.0e+4, 1.0e+4, 0.0e+4, 0.0e+4, 0.0e+5]
+
+SmoothingEps:               1.0e-2
+
+IntegralIntervs:            16
+
+RelCostTol:                 1.0e-5
+
+DebugFlag:                  1
+
+# iteration number of ADMM
+TotalIterNum:               10001
+
+# iteration step of ADMM
+Step:                       100
+endStep:                    10000
+FastStep:                   0
+# cnh
+# 0 - Fixed Rho
+# 1 - Boyd Method
+# 2 - Fast ADMM
+AdaptiveRhoMethod:          0
+
+# initial rho of ADMM
+RhoInitial:                 1
+
+# Boyd Method
+TauIncr:                    1.5
+
+TauDecr:                    1.5
+
+Mu:                         2.0
+
+# Fast ADMM with Restart
+Ita:                        0.5
+
+WithRestart:                0
+
+z_goal:                     2.2
+
+DebugTime:                  1.0
+
+splitSeg:                   10
+ratio:                      0.8
