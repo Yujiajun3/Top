@@ -1,5 +1,5 @@
 #include <nav_msgs/Odometry.h>
-#include <traj_utils/PolyTraj.h>
+#include <gcopter/PolyTraj.h>
 #include <gcopter/poly_traj_utils.hpp>
 #include <quadrotor_msgs/PositionCommand.h>
 #include <std_msgs/Empty.h>
@@ -56,7 +56,7 @@ const std::vector<std::string> explode(const std::string& s, const char& c)
   return v;
 }
 
-void polyTrajCallback(traj_utils::PolyTrajPtr msg)
+void polyTrajCallback(gcopter::PolyTrajPtr msg)
 {
   
   if (msg->order != 5)

@@ -8,7 +8,7 @@
 #include "gcopter/lbfgs.hpp"
 #include <spdlog/spdlog.h>
 // #include <gcopter/PolyTraj.h>
-#include <traj_utils/PolyTraj.h>
+#include <gcopter/PolyTraj.h>
 #include <gcopter/PolyTrajSer.h>
 using namespace Eigen;
 
@@ -311,7 +311,7 @@ namespace adminco
             void initialize()
             {
                 
-                traj_pub = nh.advertise<traj_utils::PolyTraj>("ADMINCO/trajectory", 1);
+                traj_pub = nh.advertise<gcopter::PolyTraj>("ADMINCO/trajectory", 1);
 
                 //std::cout<<"seg num: "<<SEG_NUM<<std::endl;
                 Print_t("seg num: ",SEG_NUM);
@@ -842,7 +842,7 @@ namespace adminco
                 }
 
                 // pub the result
-                traj_utils::PolyTraj polyTraj;
+                gcopter::PolyTraj polyTraj;
                 polyTraj2ROSMsg(polyTraj);
                 spdlog::info("ROSMSG the trajectory iter:{}",iters);
 
@@ -1260,7 +1260,7 @@ namespace adminco
                 poly_msg.debug_info = "";
             }
             // polyTraj2ROSMsg for gcopter
-            void polyTraj2ROSMsg(traj_utils::PolyTraj &poly_msg)
+            void polyTraj2ROSMsg(gcopter::PolyTraj &poly_msg)
             {
 
                 poly_msg.drone_id = 1;

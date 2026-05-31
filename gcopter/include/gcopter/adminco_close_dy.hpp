@@ -10,7 +10,7 @@
 #include "gcopter/visualizer3d.hpp"
 #include "gcopter/lbfgs.hpp"
 #include <spdlog/spdlog.h>
-#include <traj_utils/PolyTraj.h>
+#include <gcopter/PolyTraj.h>
 #include <gcopter/PolyTrajSer.h>
 #include <gcopter/debug.hpp>
 
@@ -1215,7 +1215,7 @@ namespace adminco
             // polyTraj2ROSMsg
             void polyTraj2ROSMsg(gcopter::PolyTrajSer &poly_msg);
             // polyTraj2ROSMsg for gcopter
-            void polyTraj2ROSMsg(traj_utils::PolyTraj &poly_msg);
+            void polyTraj2ROSMsg(gcopter::PolyTraj &poly_msg);
             
     public:
             ~ADMMMinCO(){

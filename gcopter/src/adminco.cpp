@@ -4,7 +4,7 @@
 void adminco::ADMMMinCO::initialize()
             {
                 
-                traj_pub = nh.advertise<traj_utils::PolyTraj>("ADMINCO/trajectory", 1);
+                traj_pub = nh.advertise<gcopter::PolyTraj>("ADMINCO/trajectory", 1);
 
                 //std::cout<<"seg num: "<<SEG_NUM<<std::endl;
                 Print_t("seg num: ",SEG_NUM);
@@ -1276,7 +1276,7 @@ void adminco::ADMMMinCO::polyTraj2ROSMsg(gcopter::PolyTrajSer &poly_msg)
             }
 
 // polyTraj2ROSMsg for gcopter
-void adminco::ADMMMinCO::polyTraj2ROSMsg(traj_utils::PolyTraj &poly_msg)
+void adminco::ADMMMinCO::polyTraj2ROSMsg(gcopter::PolyTraj &poly_msg)
             {
 
                 poly_msg.drone_id = 1;
