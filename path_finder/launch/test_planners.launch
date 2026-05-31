@@ -1,14 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <launch>
 
-  <!-- <group ns="path_finder_node">
-    <include file="$(find path_finder)/launch/map_mockmap_xx_20.launch">
-      <arg name="map_size_x" value="4000.0"/>
-      <arg name="map_size_y" value="20.0"/>
-    </include>
-  </group> -->
-  
-
   <group ns="path_finder_node">
     <include file="$(find path_finder)/launch/mockmap_large.launch">
     </include>
@@ -28,8 +20,8 @@
   <arg name="wait_for_start" value="true" />
 
   <arg name="steer_length" value="4.0" />
-  <arg name="search_radius" value="10.0" />
-  <arg name="search_time" value="20.0" />
+  <arg name="search_radius" value="5.0" />
+  <arg name="search_time" value="5.0" />
   <arg name="max_tree_node_nums" value="10000000" />
   <arg name="use_informed_sampling" value="true" />
   <arg name="use_GUILD_sampling" value="false" />

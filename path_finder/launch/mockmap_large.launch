@@ -1,0 +1,21 @@
+<launch>
+    <arg name="map_size_x" default="200"/>
+    <arg name="map_size_y" default="200"/>
+    <arg name="map_size_z" default="5"/>
+    <arg name="map_origin_x" default="-100"/>
+    <arg name="map_origin_y" default="-100"/>
+    <arg name="map_origin_z" default="0"/>
+    <arg name="resolution" default="0.15"/>
+    <arg name="inflate_radius" default="0.2"/>
+
+    <!-- 參數將被設置在當前命名空間下 -->
+    <!-- 如果父 launch file 使用 <group ns="node_name"> 包裹此 include，則參數會變為該節點的私有參數 -->
+    <param name="map/x_size"     value="$(arg map_size_x)" />
+    <param name="map/y_size"     value="$(arg map_size_y)" />
+    <param name="map/z_size"     value="$(arg map_size_z)" />
+    <param name="map/x_origin"   value="$(arg map_origin_x)"/>
+    <param name="map/y_origin"   value="$(arg map_origin_y)"/>
+    <param name="map/z_origin"   value="$(arg map_origin_z)"/>
+    <param name="map/resolution"  value="$(arg resolution)"/>
+    <param name="map/inflate_radius" value="$(arg inflate_radius)"/>
+</launch>

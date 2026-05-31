@@ -4,14 +4,6 @@
    <node name="rviz" pkg="rviz" type="rviz" output="screen"
     args="-d $(find gcopter)/config/global_planning_for_test_split.rviz"> 
   </node>
-  
-  <!-- <node name="pos_vel_plot" pkg="rqt_plot" type="rqt_plot" 
-    args="
-          /visualizer1d/primal_residual
-          /visualizer1d/dual_residual
-          /visualizer1d/rho
-          ">
-  </node> -->
 
   <node pkg="mockamap" type="mockamap_node" name="mockamap_node" output="screen">
   <param name="seed" type="int" value="1024"/>
@@ -29,25 +21,13 @@
   </node>
   
   <node pkg="gcopter" type="global_planning" name="global_planning_node" output="screen">
+  <!-- 本机未安装 tkinter，matplotlib 默认 TkAgg 后端会导入失败导致节点崩溃；强制无 GUI 的 Agg 后端 -->
+  <env name="MPLBACKEND" value="Agg"/>
   <rosparam file="$(find gcopter)/config/global_planning.yaml" command="load" />
     <!-- <remap from="/path_topic" to="/path_finder_node/rrt_star_final_path"/> -->
     <param name="logPath"     value="$(find gcopter)/benchmark/"/>
   </node>
 
-  <!-- <node pkg="gcopter" type="simple_goal_pub" name="simple_goal_pub_node" output="screen">
-  </node> -->
-
-  <!-- <node pkg="gcopter" name="traj_server" type="traj_server" output="screen">
-    <remap from="position_cmd" to="planning/pos_cmd"/>
-    <remap from="planning/trajectory" to="ADMINCO/trajectory"/>
-    <param name="traj_server/time_forward" value="1.0" type="double"/>
-  </node> -->
-
-  <!-- 设置pcl文件路径的参数 -->
-  <!-- <param name="pcl_file_path" value="/home/yjj/ADMM_minco/src/ADMM_minco/pcl/map_kdtree_processed.pcd" /> -->
-
-  <!-- 启动节点 -->
-  <!-- <node pkg="gcopter" type="pcl_pub" name="pcl_pub" output="screen"/> -->
 
 
 </launch>
