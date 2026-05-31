@@ -1285,7 +1285,7 @@ namespace gcopter
             }
 
             minco.getEnergy(cost_energy);
-            std::cout << "ggrofvjore Cost_energy: " << cost_energy << std::endl;
+            std::cout << "Cost_energy: " << cost_energy << std::endl;
 
             return minCostFunctional;
         }
