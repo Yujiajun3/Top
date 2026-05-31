@@ -7,7 +7,6 @@
 #include "gcopter/sfc_gen.hpp"
 #include "gcopter/adminco_close_dy.hpp"
 #include "gcopter/path_setup.hpp"
-// #include "gcopter/adminco_single_close.hpp"
 
 #include <spdlog/sinks/basic_file_sink.h>
 #include <chrono>
