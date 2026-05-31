@@ -1,10 +1,11 @@
 <package>
-  <name>gcopter</name>
+  <name>top</name>
   <author email="wangzhepei@live.com">Zhepei Wang</author>
   <maintainer email="wangzhepei@live.com">Zhepei Wang</maintainer>
   <version>0.1.0</version>
   <description>
-      the gcopter package
+      TOP: Trajectory Optimization via Parallel optimization.
+      Built upon the GCopter framework (https://github.com/ZJU-FAST-Lab/GCopter) by Zhepei Wang.
   </description>
   <license>BSD</license>
 

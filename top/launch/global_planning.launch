@@ -2,7 +2,7 @@
 <launch>
 
    <node name="rviz" pkg="rviz" type="rviz" output="screen"
-    args="-d $(find gcopter)/config/global_planning_for_test_split.rviz"> 
+    args="-d $(find top)/config/global_planning_for_test_split.rviz"> 
   </node>
 
   <node pkg="mockamap" type="mockamap_node" name="mockamap_node" output="screen">
@@ -20,12 +20,12 @@
   <remap from="/mock_map" to="/voxel_map"/>
   </node>
   
-  <node pkg="gcopter" type="global_planning" name="global_planning_node" output="screen">
+  <node pkg="top" type="global_planning" name="global_planning_node" output="screen">
   <!-- 本机未安装 tkinter，matplotlib 默认 TkAgg 后端会导入失败导致节点崩溃；强制无 GUI 的 Agg 后端 -->
   <env name="MPLBACKEND" value="Agg"/>
-  <rosparam file="$(find gcopter)/config/global_planning.yaml" command="load" />
+  <rosparam file="$(find top)/config/global_planning.yaml" command="load" />
     <!-- <remap from="/path_topic" to="/path_finder_node/rrt_star_final_path"/> -->
-    <param name="logPath"     value="$(find gcopter)/benchmark/"/>
+    <param name="logPath"     value="$(find top)/benchmark/"/>
   </node>
 
 

@@ -25,9 +25,9 @@
 #ifndef GCOPTER_HPP
 #define GCOPTER_HPP
 
-#include "gcopter/minco.hpp"
-#include "gcopter/flatness.hpp"
-#include "gcopter/lbfgs.hpp"
+#include "top/minco.hpp"
+#include "top/flatness.hpp"
+#include "top/lbfgs.hpp"
 
 #include <tbb/tbb.h>
 #include <thread>

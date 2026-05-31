@@ -1,12 +1,12 @@
 #include "misc/visualizer.hpp"
-#include "gcopter/trajectory.hpp"
-#include "gcopter/gcopter.hpp"
-#include "gcopter/firi.hpp"
-#include "gcopter/flatness.hpp"
-#include "gcopter/voxel_map.hpp"
-#include "gcopter/sfc_gen.hpp"
-#include "gcopter/adminco_close_dy.hpp"
-#include "gcopter/path_setup.hpp"
+#include "top/trajectory.hpp"
+#include "top/gcopter.hpp"
+#include "top/firi.hpp"
+#include "top/flatness.hpp"
+#include "top/voxel_map.hpp"
+#include "top/sfc_gen.hpp"
+#include "top/top_optimizer.hpp"
+#include "top/path_setup.hpp"
 
 #include <spdlog/sinks/basic_file_sink.h>
 #include <chrono>
@@ -287,7 +287,6 @@ public:
                 //     std::cout << "shortPathVec[" << i << "]: " << shortPathVec[i].transpose() << std::endl;
                 // }
 
-                // //adminco.visualize();
                 gcopter::GCOPTER_PolytopeSFC gcopter;
                 // magnitudeBounds = [v_max, omg_max, theta_max, thrust_min, thrust_max]^T
                 // penaltyWeights = [pos_weight, vel_weight, omg_weight, theta_weight, thrust_weight]^T
@@ -339,8 +338,8 @@ public:
                     trajStamp = ros::Time::now().toSec();
                     visualizer.visualize(traj, route);
 
-                    adminco::ADMMMinCO adminco(shortPathVec,hPolys,config.debug,config.rho,config.debugTime);
-                    adminco.run_new();
+                    top::TopOptimizer optimizer(shortPathVec,hPolys,config.debug,config.rho,config.debugTime);
+                    optimizer.run_new();
 
                 }
             }

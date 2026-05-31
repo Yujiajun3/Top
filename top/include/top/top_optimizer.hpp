@@ -5,14 +5,14 @@
 #include <limits>
 #include <numeric>
 #include <tbb/tbb.h>
-#include "gcopter/visualizer1d.hpp"
-#include "gcopter/problem_cpu.h"
-#include "gcopter/visualizer3d.hpp"
-#include "gcopter/lbfgs.hpp"
+#include "top/visualizer1d.hpp"
+#include "top/problem_cpu.h"
+#include "top/visualizer3d.hpp"
+#include "top/lbfgs.hpp"
 #include <spdlog/spdlog.h>
-#include <gcopter/PolyTraj.h>
-#include <gcopter/PolyTrajSer.h>
-#include <gcopter/debug.hpp>
+#include <top/PolyTraj.h>
+#include <top/PolyTrajSer.h>
+#include <top/debug.hpp>
 
 
 #include <unsupported/Eigen/KroneckerProduct>
@@ -103,10 +103,10 @@ void update_for(Value begin,Value end,Func func, Args&&... args)
 }
 #endif
 
-namespace adminco 
+namespace top 
 {
     class 
-    ADMMMinCO
+    TopOptimizer
     {
         public:
             typedef Eigen::Matrix3Xd PolyhedronV;
@@ -334,7 +334,7 @@ namespace adminco
 
             int _iter = 0;
             
-            ADMMMinCO(std::vector<Eigen::Vector3d> route,std::vector<Eigen::MatrixX4d> hPolys,bool DEBUG_FLAG_,double rho, double deltaT_0):
+            TopOptimizer(std::vector<Eigen::Vector3d> route,std::vector<Eigen::MatrixX4d> hPolys,bool DEBUG_FLAG_,double rho, double deltaT_0):
             route(route),hPolys(hPolys),DEBUG_FLAG_(DEBUG_FLAG_),
             SEG_NUM(route.size()-1),LOCAL_VAR_NUM(SEG_NUM*6),GLOBAL_VAR_NUM((SEG_NUM+1)*5),DUAL_VAR_NUM(SEG_NUM*10),
             P_start(route.front()),P_goal(route.back()),
@@ -356,7 +356,7 @@ namespace adminco
                 initialize();
             };
             
-            ADMMMinCO() = delete;
+            TopOptimizer() = delete;
             
             void initialize();
 
@@ -1213,12 +1213,12 @@ namespace adminco
             }
 
             // polyTraj2ROSMsg
-            void polyTraj2ROSMsg(gcopter::PolyTrajSer &poly_msg);
+            void polyTraj2ROSMsg(top::PolyTrajSer &poly_msg);
             // polyTraj2ROSMsg for gcopter
-            void polyTraj2ROSMsg(gcopter::PolyTraj &poly_msg);
+            void polyTraj2ROSMsg(top::PolyTraj &poly_msg);
             
     public:
-            ~ADMMMinCO(){
+            ~TopOptimizer(){
                     std::cout << "destroy adminco class" << std::endl;
             }
     };

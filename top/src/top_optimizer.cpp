@@ -1,10 +1,10 @@
-#include <gcopter/adminco_close_dy.hpp>
-#include <gcopter/geo_utils.hpp>
+#include <top/top_optimizer.hpp>
+#include <top/geo_utils.hpp>
 
-void adminco::ADMMMinCO::initialize()
+void top::TopOptimizer::initialize()
             {
                 
-                traj_pub = nh.advertise<gcopter::PolyTraj>("ADMINCO/trajectory", 1);
+                traj_pub = nh.advertise<top::PolyTraj>("TOP/trajectory", 1);
 
                 //std::cout<<"seg num: "<<SEG_NUM<<std::endl;
                 Print_t("seg num: ",SEG_NUM);
@@ -175,7 +175,7 @@ void adminco::ADMMMinCO::initialize()
                 }
             }
 
-void adminco::ADMMMinCO::run( bool debug_test,const int total_iter, const int step, const int endStep, const double FastStep, bool debug_lbfgs){
+void top::TopOptimizer::run( bool debug_test,const int total_iter, const int step, const int endStep, const double FastStep, bool debug_lbfgs){
                 //DEBUG
                 int iters = 0;
                 // visualizer.pack(x.data(),SEG_NUM,delta_T);
@@ -624,7 +624,7 @@ void adminco::ADMMMinCO::run( bool debug_test,const int total_iter, const int st
             //! 第i个polyhedron 第i-1个polyhedron 第i+1个polyhedron
             // j = 0: 施加一段的首端点的约束
             // j = N-1: 施加一段的段尾的约束
-void adminco::ADMMMinCO::INEQUALITY_A(Matrixnk_18d& A,const MatrixX4d& hpoly,const MatrixX4d& hpoly_LAST,const MatrixX4d& hpoly_NEXT,double _T,int NUM_K,int NUM_K_LAST,int NUM_K_NEXT,int j){
+void top::TopOptimizer::INEQUALITY_A(Matrixnk_18d& A,const MatrixX4d& hpoly,const MatrixX4d& hpoly_LAST,const MatrixX4d& hpoly_NEXT,double _T,int NUM_K,int NUM_K_LAST,int NUM_K_NEXT,int j){
                 if (j==0 && NUM_K_LAST>0) {
                     for (int m=0; m<NUM_K_LAST; m++) {
                         A.block<1,6>(m,0) = Matrix<double, 1, 6>(Initial_A(_T))*hpoly_LAST(m,0);
@@ -648,7 +648,7 @@ void adminco::ADMMMinCO::INEQUALITY_A(Matrixnk_18d& A,const MatrixX4d& hpoly,con
 
             }
 
-void adminco::ADMMMinCO::INEQUALITY_A_D(Matrixnk_18d& A,const MatrixX4d& hpoly,const MatrixX4d& hpoly_LAST,const MatrixX4d& hpoly_NEXT,double _T,int NUM_K,int NUM_K_LAST,int NUM_K_NEXT,int j){
+void top::TopOptimizer::INEQUALITY_A_D(Matrixnk_18d& A,const MatrixX4d& hpoly,const MatrixX4d& hpoly_LAST,const MatrixX4d& hpoly_NEXT,double _T,int NUM_K,int NUM_K_LAST,int NUM_K_NEXT,int j){
                 if (j==0) {
                     for (int m=0; m<NUM_K_LAST; m++) {
                         A.block<1,6>(m,0) = Matrix<double, 1, 6>(Initial_A_DERIVATIVE(_T))*hpoly_LAST(m,0);
@@ -672,7 +672,7 @@ void adminco::ADMMMinCO::INEQUALITY_A_D(Matrixnk_18d& A,const MatrixX4d& hpoly,c
 
             }
 
-void adminco::ADMMMinCO::update_x_lbfgs(double* x,double* u,double* z,const int& i,const int& n,const int& cnt,const double& deltaT_i){
+void top::TopOptimizer::update_x_lbfgs(double* x,double* u,double* z,const int& i,const int& n,const int& cnt,const double& deltaT_i){
             
                 // get the current local variable value
                 Map<Vector18d> x_i(&x[3*6*i]);
@@ -740,7 +740,7 @@ void adminco::ADMMMinCO::update_x_lbfgs(double* x,double* u,double* z,const int&
                 m_cost_value[i]=CostFunction(x_i_plus,i);
             }    
 
-void adminco::ADMMMinCO::update_x_lbfgs_gen(double* x,double* u,double* z,const int& i,const int& n,const int& cnt,const double& deltaT_i){
+void top::TopOptimizer::update_x_lbfgs_gen(double* x,double* u,double* z,const int& i,const int& n,const int& cnt,const double& deltaT_i){
             
                 // get the current local variable value
                 Map<Vector18d> x_i(&x[3*6*i]);
@@ -808,7 +808,7 @@ void adminco::ADMMMinCO::update_x_lbfgs_gen(double* x,double* u,double* z,const 
                 m_cost_value[i]=CostFunction(x_i_plus,i);
 }
 
-void adminco::ADMMMinCO::update_x(const int i,double* x_ptr,double* u_ptr,double* z_ptr){
+void top::TopOptimizer::update_x(const int i,double* x_ptr,double* u_ptr,double* z_ptr){
 
     VecView18d x(x_ptr);
     MatView5_3d z(z_ptr);
@@ -836,7 +836,7 @@ void adminco::ADMMMinCO::update_x(const int i,double* x_ptr,double* u_ptr,double
 }
 
 
-void adminco::ADMMMinCO::update_x(const int i,double* x,double* u,double* z,const int& n,const int& cnt){
+void top::TopOptimizer::update_x(const int i,double* x,double* u,double* z,const int& n,const int& cnt){
             
                 // get the current local variable value
                 Map<Vector18d> x_i(&x[3*6*i]);
@@ -922,7 +922,7 @@ void adminco::ADMMMinCO::update_x(const int i,double* x,double* u,double* z,cons
 
             }
 
-void adminco::ADMMMinCO::update_z_bound(double* x_ptr,double* z_ptr,double* z_old_ptr){
+void top::TopOptimizer::update_z_bound(double* x_ptr,double* z_ptr,double* z_old_ptr){
 
     MatView6_3d x(x_ptr);
     MatView5_3d z(z_ptr);
@@ -936,7 +936,7 @@ void adminco::ADMMMinCO::update_z_bound(double* x_ptr,double* z_ptr,double* z_ol
 
 }
 
-void adminco::ADMMMinCO::update_z(const int i,double* x_ptr,double* z_ptr,double* z_old_ptr){
+void top::TopOptimizer::update_z(const int i,double* x_ptr,double* z_ptr,double* z_old_ptr){
     
     MatView6_3d x(x_ptr);
     MatView5_3d z(z_ptr);
@@ -947,7 +947,7 @@ void adminco::ADMMMinCO::update_z(const int i,double* x_ptr,double* z_ptr,double
 
 }
 
-void adminco::ADMMMinCO::update_r(const int i,double* x_ptr,double* z_ptr,double* z_old_ptr){
+void top::TopOptimizer::update_r(const int i,double* x_ptr,double* z_ptr,double* z_old_ptr){
 
     // bs: boundary states
     Matrix6_3d x(x_ptr);
@@ -965,7 +965,7 @@ void adminco::ADMMMinCO::update_r(const int i,double* x_ptr,double* z_ptr,double
 
 }
 
-void adminco::ADMMMinCO::update_r_old(const int i,double* x_ptr,double* z_ptr,double* z_old_ptr){
+void top::TopOptimizer::update_r_old(const int i,double* x_ptr,double* z_ptr,double* z_old_ptr){
     MatView6_3d x(x_ptr);
     MatView5_3d z(z_ptr);
     MatView5_3d z_old(z_old_ptr);
@@ -978,7 +978,7 @@ void adminco::ADMMMinCO::update_r_old(const int i,double* x_ptr,double* z_ptr,do
 }
 
 // update z
-void adminco::ADMMMinCO::update_z(const int i,double* x,double* z, bool debug_test){
+void top::TopOptimizer::update_z(const int i,double* x,double* z, bool debug_test){
 
                 if(i == 0){
                     Matrix<double,5,6> PVAJS0(C2PVAJS(0));
@@ -1056,7 +1056,7 @@ void adminco::ADMMMinCO::update_z(const int i,double* x,double* z, bool debug_te
 
             }
 
-void adminco::ADMMMinCO::update_u(const int i,double* x_ptr,double* u_ptr,double* z_ptr){
+void top::TopOptimizer::update_u(const int i,double* x_ptr,double* u_ptr,double* z_ptr){
 
     MatView6_3d x(x_ptr);
     MatView10_3d u(u_ptr);
@@ -1069,7 +1069,7 @@ void adminco::ADMMMinCO::update_u(const int i,double* x_ptr,double* u_ptr,double
 
 }
 
-void adminco::ADMMMinCO::update_u(const int i,double* x,double* u,double* z,bool debug_test){
+void top::TopOptimizer::update_u(const int i,double* x,double* u,double* z,bool debug_test){
 
                 // if(i==0 || i==n-1)return ;
                 // get the current local variable value
@@ -1123,7 +1123,7 @@ void adminco::ADMMMinCO::update_u(const int i,double* x,double* u,double* z,bool
     /*#region update_x*/
     // update s
     // s^k+1=max(0,-A[i]*ci-b[i]-v[i])
-    void adminco::ADMMMinCO::update_s(const int i,double* x,VectorXd& s)
+    void top::TopOptimizer::update_s(const int i,double* x,VectorXd& s)
     {
         // get the current local variable value
         Map<Vector18d> x_i(&x[3*6*i]);
@@ -1147,14 +1147,14 @@ void adminco::ADMMMinCO::update_u(const int i,double* x,double* u,double* z,bool
         }
     }
 
-double adminco::ADMMMinCO::CostFunction(  void *instance,
+double top::TopOptimizer::CostFunction(  void *instance,
                                                 const Eigen::VectorXd &x,
                                                 Eigen::VectorXd &g,
                                                 const int& iterator)
             {
                 double fx = 0.0;
 
-                auto& obj = *static_cast<ADMMMinCO*>(instance);
+                auto& obj = *static_cast<TopOptimizer*>(instance);
 
                 int num_waypoints = obj.A_vec[iterator].size();
 
@@ -1190,14 +1190,14 @@ double adminco::ADMMMinCO::CostFunction(  void *instance,
 
             }
 
-double adminco::ADMMMinCO::CostFunction_gen(  void *instance,
+double top::TopOptimizer::CostFunction_gen(  void *instance,
                                                 const Eigen::VectorXd &x,
                                                 Eigen::VectorXd &g,
                                                 const int& iterator)
             {
                 double fx = 0.0;
 
-                auto& obj = *static_cast<ADMMMinCO*>(instance);
+                auto& obj = *static_cast<TopOptimizer*>(instance);
 
                 // compute the cost function
                 // J = x_i^T*Q*x_i + (rpo/2)*||C_S*x_i-z_i+u_i||^2+(rho/2)*||A_i*x_i+b_i+s_i+v_i||^2
@@ -1233,7 +1233,7 @@ double adminco::ADMMMinCO::CostFunction_gen(  void *instance,
 
 
 // polyTraj2ROSMsg
-void adminco::ADMMMinCO::polyTraj2ROSMsg(gcopter::PolyTrajSer &poly_msg)
+void top::TopOptimizer::polyTraj2ROSMsg(top::PolyTrajSer &poly_msg)
             {
 
                 poly_msg.header.stamp = ros::Time::now();
@@ -1241,7 +1241,7 @@ void adminco::ADMMMinCO::polyTraj2ROSMsg(gcopter::PolyTrajSer &poly_msg)
 
                 poly_msg.trajectory_id = 1;
 
-                poly_msg.action = gcopter::PolyTrajSer::ACTION_ADD;
+                poly_msg.action = top::PolyTrajSer::ACTION_ADD;
                 int piece_num = SEG_NUM;
 
                 poly_msg.num_order = 5; // todo, only support order = 5 now.
@@ -1276,7 +1276,7 @@ void adminco::ADMMMinCO::polyTraj2ROSMsg(gcopter::PolyTrajSer &poly_msg)
             }
 
 // polyTraj2ROSMsg for gcopter
-void adminco::ADMMMinCO::polyTraj2ROSMsg(gcopter::PolyTraj &poly_msg)
+void top::TopOptimizer::polyTraj2ROSMsg(top::PolyTraj &poly_msg)
             {
 
                 poly_msg.drone_id = 1;
@@ -1313,7 +1313,7 @@ void adminco::ADMMMinCO::polyTraj2ROSMsg(gcopter::PolyTraj &poly_msg)
 
 
 // update x_first_segment
-void adminco::ADMMMinCO::update_x_first(double* x,double* u,double* z,const int& cnt,const double& deltaT_i){
+void top::TopOptimizer::update_x_first(double* x,double* u,double* z,const int& cnt,const double& deltaT_i){
 
                 // get quadratic item J 
                 static const Matrix6d Q0(MINIMUM_JERK(deltaT_i));
@@ -1434,7 +1434,7 @@ void adminco::ADMMMinCO::update_x_first(double* x,double* u,double* z,const int&
                 m_cost_value[0] = CostFunction(x_0,0);
             }
 
-void adminco::ADMMMinCO::update_x_last(double* x,double* u,double* z,const int& n,const int& cnt,const double& deltaT_i){
+void top::TopOptimizer::update_x_last(double* x,double* u,double* z,const int& n,const int& cnt,const double& deltaT_i){
 
                 // get quadratic item J 
                 static const Matrix6d Q0(MINIMUM_JERK(deltaT_i));
@@ -1540,7 +1540,7 @@ void adminco::ADMMMinCO::update_x_last(double* x,double* u,double* z,const int& 
                 
             }
 
-void adminco::ADMMMinCO::update_u_begin(double* x,double* u,double* z,const double& deltaT_i){
+void top::TopOptimizer::update_u_begin(double* x,double* u,double* z,const double& deltaT_i){
 
                 static const Matrix<double,5,6> C_S(C2PVAJS(deltaT_i));
 
@@ -1557,7 +1557,7 @@ void adminco::ADMMMinCO::update_u_begin(double* x,double* u,double* z,const doub
                 u_i += C_S*x_i - z_i;
             }
 
-void adminco::ADMMMinCO::update_u_end(double* x,double* u,double* z,int n){
+void top::TopOptimizer::update_u_end(double* x,double* u,double* z,int n){
 
                 static const Matrix<double,5,6> C_S(C2PVAJS(0));
                 
@@ -1575,7 +1575,7 @@ void adminco::ADMMMinCO::update_u_end(double* x,double* u,double* z,int n){
             }
 
 
-// void adminco::ADMMMinCO::run_gen(const int total_iter, const int step, const int endStep, const double FastStep){
+// void top::TopOptimizer::run_gen(const int total_iter, const int step, const int endStep, const double FastStep){
 //                 //DEBUG
 //                 int iters = 0;
                 

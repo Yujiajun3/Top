@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 2.8.3)
 
-project(gcopter)
+project(top)
 # set(CMAKE_CXX_FLAGS "-std=c++20")
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -63,7 +63,7 @@ add_custom_target(time_record
   WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-add_executable(global_planning src/global_planning.cpp src/adminco.cpp src/path_setup.cpp src/config.cpp)
+add_executable(global_planning src/global_planning.cpp src/top_optimizer.cpp src/path_setup.cpp src/config.cpp)
 add_executable(simple_goal_pub src/simple_goal_pub.cpp)
 add_executable(pcl_pub src/pcl.cpp)
 add_executable(simple_path_pub src/simple_path_pub.cpp)

@@ -1,6 +1,6 @@
-#include <gcopter/geo_utils.hpp>
-#include "gcopter/lbfgs.hpp"
-#include <gcopter/path_setup.hpp>
+#include <top/geo_utils.hpp>
+#include "top/lbfgs.hpp"
+#include <top/path_setup.hpp>
 
 bool processCorridor(const PolyhedraH &hPs,
                                            PolyhedraV &vPs)

@@ -27,7 +27,7 @@
 
 #include "geo_utils.hpp"
 #include "firi.hpp"
-#include "gcopter/geo_utils.hpp"
+#include "top/geo_utils.hpp"
 #include <ompl/util/Console.h>
 #include <ompl/base/SpaceInformation.h>
 #include <ompl/base/spaces/RealVectorStateSpace.h>

@@ -1,9 +1,9 @@
 #ifndef VISUALIZER_HPP
 #define VISUALIZER_HPP
 
-#include "gcopter/trajectory.hpp"
-#include "gcopter/quickhull.hpp"
-#include "gcopter/geo_utils.hpp"
+#include "top/trajectory.hpp"
+#include "top/quickhull.hpp"
+#include "top/geo_utils.hpp"
 
 #include <iostream>
 #include <memory>

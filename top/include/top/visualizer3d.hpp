@@ -60,9 +60,9 @@ public:
     Visualizer3D(ros::NodeHandle &nh_)
         : nh(nh_)
     {
-        routePub = nh.advertise<visualization_msgs::Marker>("/visualizer/route_adminco", 10);
-        wayPointsPub = nh.advertise<visualization_msgs::Marker>("/visualizer/waypoints_adminco", 10);
-        trajectoryPub = nh.advertise<visualization_msgs::Marker>("/visualizer/trajectory_adminco", 10);
+        routePub = nh.advertise<visualization_msgs::Marker>("/visualizer/route_top", 10);
+        wayPointsPub = nh.advertise<visualization_msgs::Marker>("/visualizer/waypoints_top", 10);
+        trajectoryPub = nh.advertise<visualization_msgs::Marker>("/visualizer/trajectory_top", 10);
     }
 
     /**
