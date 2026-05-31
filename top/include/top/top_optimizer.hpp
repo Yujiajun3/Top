@@ -396,8 +396,7 @@ namespace top
 
             void split(int i=0,double ratio = 0.5){
 
-                std::cout << "Splitting trajectory at index: " << i << std::endl;
-                std::cout << "Ratio: " << ratio << std::endl;
+                spdlog::debug("splitting trajectory at index {} (ratio {})", i, ratio);
                 double t_i = ratio * delta_T[i];
                 double t_i_plus_1 = ratio * delta_T[i];
                 
@@ -788,15 +787,13 @@ namespace top
                         
                         auto end = std::chrono::high_resolution_clock::now();
                         auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-                        spdlog::info("optim took {} milliseconds.",duration.count());
 
-                        if(_iter >= maximum_step)
-                            spdlog::info("Stop at Max iteration: {}", _iter);
+                        if (_iter >= maximum_step)
+                            spdlog::warn("TopOptimizer stopped at max iters ({}), {} ms", _iter, duration.count());
                         else
-                            spdlog::info("Converged at iteration: {}", _iter);
-                        spdlog::info("primal residual: {}", r_p_);
-                        spdlog::info("dual residual: {}", r_d_);
-                        spdlog::info("The cost value is: {}", cost_per_iter.back());
+                            spdlog::info("TopOptimizer converged in {} iters, {} ms", _iter, duration.count());
+                        spdlog::info("  cost = {:.4f} | primal_res = {:.3e} | dual_res = {:.3e}",
+                                     cost_per_iter.back(), r_p_, r_d_);
 
                         break;
                     }
@@ -1218,8 +1215,6 @@ namespace top
             void polyTraj2ROSMsg(top::PolyTraj &poly_msg);
             
     public:
-            ~TopOptimizer(){
-                    std::cout << "destroy adminco class" << std::endl;
-            }
+            ~TopOptimizer() = default;
     };
 }

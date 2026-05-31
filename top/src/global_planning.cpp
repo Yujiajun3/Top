@@ -8,6 +8,7 @@
 #include "top/top_optimizer.hpp"
 #include "top/path_setup.hpp"
 
+#include <spdlog/spdlog.h>
 #include <spdlog/sinks/basic_file_sink.h>
 #include <chrono>
 #include <iomanip>
@@ -191,7 +192,7 @@ public:
     {
         if (!mapInitialized)
         {
-            ROS_WARN("map intialized");
+            spdlog::info("voxel map initialized");
             size_t cur = 0;
             const size_t total = msg->data.size() / msg->point_step;
             float *fdata = (float *)(&msg->data[0]);
@@ -235,7 +236,7 @@ public:
             std::vector<Eigen::MatrixX4d> hPolys;
             std::vector<Eigen::Vector3d> pc;
             std::vector<Eigen::Vector3d> bs;//未删减过的waypoints
-            ROS_WARN_STREAM("RRT finished with size of routes:" << route.size());
+            spdlog::info("──── planning request: {} RRT waypoints ────", route.size());
             bs.push_back(route.front());
             voxelMap.getSurf(pc);
 
@@ -262,30 +263,21 @@ public:
                 iniState << route.front(), Eigen::Vector3d::Zero(), Eigen::Vector3d::Zero();
                 finState << route.back(), Eigen::Vector3d::Zero(), Eigen::Vector3d::Zero();
 
-                std::cout<<"bs size:"<<bs.size()<<std::endl;
-                std::cout<<"route size:"<<route.size()<<std::endl;
-                std::cout<<"hpolys size:"<<hPolys.size()<<std::endl;
+                spdlog::info("safe corridor: {} polytopes", hPolys.size());
+                spdlog::debug("corridor detail: bs={}, route={}, polytopes={}", bs.size(), route.size(), hPolys.size());
 
-                //! get shortpath from minco
-                setup(iniState, finState, hPolys, config.smoothingEps,shortPath);
-                // 把shortPath坐标的每一列用VECTOR3D类型的变量存储
+                // Get the initial (short) path from MINCO.
+                setup(iniState, finState, hPolys, config.smoothingEps, shortPath);
+                // Store each column of shortPath as a Vector3d waypoint.
                 std::vector<Eigen::Vector3d> shortPathVec;
                 for (int i = 0; i < shortPath.cols(); i++)
                 {
                     shortPathVec.push_back(shortPath.col(i));
-                    //std::cout << "shortPath[" << i << "]: " << shortPath.col(i).transpose() << std::endl;
                 }
 
-                //! visualize the short path
-                visualizer.visualize(traj, route,shortPathVec,1);
-                
-                std::cout<<"shortPathVec size:"<<shortPathVec.size()<<std::endl;
-
-                // 打印routh， 为了验证resplit对于优化的影响
-                // for (int i = 0; i < shortPathVec.size(); i++)
-                // {
-                //     std::cout << "shortPathVec[" << i << "]: " << shortPathVec[i].transpose() << std::endl;
-                // }
+                // Visualize the short path.
+                visualizer.visualize(traj, route, shortPathVec, 1);
+                spdlog::debug("short path: {} waypoints", shortPathVec.size());
 
                 gcopter::GCOPTER_PolytopeSFC gcopter;
                 // magnitudeBounds = [v_max, omg_max, theta_max, thrust_min, thrust_max]^T
@@ -355,7 +347,7 @@ public:
         if(!odomInitialized){
             startGoal.emplace_back(start_pos);
             visualizer.visualizeStartGoal(start_pos, 0.5, startGoal.size());
-            ROS_WARN("odomInitialized OVER~~~");
+            spdlog::info("odometry initialized");
         }
         odomInitialized = true;
 
@@ -417,7 +409,12 @@ int main(int argc, char **argv)
     ros::init(argc, argv, "global_planning_node");
     ros::NodeHandle nh_;
 
-    GlobalPlanner global_planner(Config(ros::NodeHandle("~")), nh_);
+    // Console logging: compact, level-tagged. Set "Debug" param to true for verbose (debug-level) output.
+    spdlog::set_pattern("[%H:%M:%S.%e] [%^%l%$] [TOP] %v");
+    Config config(ros::NodeHandle("~"));
+    spdlog::set_level(config.debug ? spdlog::level::debug : spdlog::level::info);
+
+    GlobalPlanner global_planner(config, nh_);
 
     ros::Rate lr(1000);
     while (ros::ok())

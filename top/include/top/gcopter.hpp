@@ -31,6 +31,7 @@
 
 #include <tbb/tbb.h>
 #include <thread>
+#include <spdlog/spdlog.h>
 
 #include <Eigen/Eigen>
 
@@ -1231,13 +1232,11 @@ namespace gcopter
             {
                 traj.clear();
                 minCostFunctional = INFINITY;
-                std::cout << "Optimization Failed: "
-                          << lbfgs::lbfgs_strerror(ret)
-                          << std::endl;
+                spdlog::error("[GCopter] optimization failed: {}", lbfgs::lbfgs_strerror(ret));
             }
 
             minco.getEnergy(cost_energy);
-            std::cout << "ggrofvjore Cost_energy: " << cost_energy << std::endl;
+            spdlog::info("warm-start (GCopter) cost_energy: {:.3f}", cost_energy);
 
             return minCostFunctional;
         }
@@ -1279,13 +1278,11 @@ namespace gcopter
             {
                 traj.clear();
                 minCostFunctional = INFINITY;
-                std::cout << "Optimization Failed: "
-                          << lbfgs::lbfgs_strerror(ret)
-                          << std::endl;
+                spdlog::error("[GCopter] optimization failed: {}", lbfgs::lbfgs_strerror(ret));
             }
 
             minco.getEnergy(cost_energy);
-            std::cout << "Cost_energy: " << cost_energy << std::endl;
+            spdlog::info("warm-start (GCopter) cost_energy: {:.3f}", cost_energy);
 
             return minCostFunctional;
         }
