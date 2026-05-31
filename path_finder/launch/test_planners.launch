@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<launch>
+
+  <!-- <group ns="path_finder_node">
+    <include file="$(find path_finder)/launch/map_mockmap_xx_20.launch">
+      <arg name="map_size_x" value="4000.0"/>
+      <arg name="map_size_y" value="20.0"/>
+    </include>
+  </group> -->
+  
+
+  <group ns="path_finder_node">
+    <include file="$(find path_finder)/launch/mockmap_large.launch">
+    </include>
+  </group>
+
+  <arg name="real_world"  default="true"/>
+  <arg name="global_env_pcd2_topic" value="/voxel_map" />
+  
+  <arg name="start_x" value="0.5" />
+  <arg name="start_y" value="0.5" />
+  <arg name="start_z" value="0.0" />
+
+  <arg name="sequential_planning" value="1" />
+  
+  <!-- Auto Test Option -->
+  <arg name="auto_test" value="false" />
+  <arg name="wait_for_start" value="true" />
+
+  <arg name="steer_length" value="4.0" />
+  <arg name="search_radius" value="10.0" />
+  <arg name="search_time" value="20.0" />
+  <arg name="max_tree_node_nums" value="10000000" />
+  <arg name="use_informed_sampling" value="true" />
+  <arg name="use_GUILD_sampling" value="false" />
+  <arg name="run_rrt" value="false" />
+  <arg name="run_rrt_star" value="true" />
+  <arg name="run_rrt_sharp" value="false" />
+  <arg name="run_brrt" value="false" />
+  <arg name="run_brrt_star" value="false" />
+
+  <node pkg="path_finder" type="path_finder" name="path_finder_node" output="screen">
+    <remap from="/global_cloud" to="$(arg global_env_pcd2_topic)"/>
+    <remap from="/start"        to="/ekf/odometry"/>
+    <remap from="~rrt_star_final_path" to="/path_topic"/>
+    <remap from="~rrt_star_final_wpts" to="/path_topic_wpts"/>
+
+    <param name="start_x" value="$(arg start_x)" type="double"/>
+    <param name="start_y" value="$(arg start_y)" type="double"/>
+    <param name="start_z" value="$(arg start_z)" type="double"/>
+    <param name="sequential_planning" value="$(arg sequential_planning)" type="int"/>
+    <param name="auto_test" value="$(arg auto_test)" type="bool"/>
+    <param name="wait_for_start" value="$(arg wait_for_start)" type="bool"/>
+
+    <param name="run_rrt" value="$(arg run_rrt)" type="bool"/>
+    <param name="run_rrt_star" value="$(arg run_rrt_star)" type="bool"/>
+    <param name="run_rrt_sharp" value="$(arg run_rrt_sharp)" type="bool"/>
+    <param name="run_brrt" value="$(arg run_brrt)" type="bool"/>
+    <param name="run_brrt_star" value="$(arg run_brrt_star)" type="bool"/>
+
+    <remap from="~occ_map/origin_x" to="~map/x_origin" />
+    <remap from="~occ_map/origin_y" to="~map/y_origin" />
+    <remap from="~occ_map/origin_z" to="~map/z_origin" />
+    <remap from="~occ_map/map_size_x" to="~map/x_size" />
+    <remap from="~occ_map/map_size_y" to="~map/y_size" />
+    <remap from="~occ_map/map_size_z" to="~map/z_size" />
+    <remap from="~occ_map/resolution" to="~map/resolution" />
+    <remap from="~occ_map/inf_radius" to="~map/inflate_radius" />
+
+    <param name="RRT/steer_length" value="$(arg steer_length)" type="double"/>
+    <param name="RRT/search_radius" value="$(arg search_radius)" type="double"/>
+    <param name="RRT/search_time" value="$(arg search_time)" type="double"/>
+    <param name="RRT/max_tree_node_nums" value="$(arg max_tree_node_nums)" type="int"/>
+
+    <param name="RRT_Star/steer_length" value="$(arg steer_length)" type="double"/>
+    <param name="RRT_Star/search_radius" value="$(arg search_radius)" type="double"/>
+    <param name="RRT_Star/search_time" value="$(arg search_time)" type="double"/>
+    <param name="RRT_Star/max_tree_node_nums" value="$(arg max_tree_node_nums)" type="int"/>
+    <param name="RRT_Star/use_informed_sampling" value="$(arg use_informed_sampling)" type="bool"/>
+    <param name="RRT_Star/use_GUILD_sampling" value="$(arg use_GUILD_sampling)" type="bool"/>
+
+    <param name="RRT_Sharp/steer_length" value="$(arg steer_length)" type="double"/>
+    <param name="RRT_Sharp/search_radius" value="$(arg search_radius)" type="double"/>
+    <param name="RRT_Sharp/search_time" value="$(arg search_time)" type="double"/>
+    <param name="RRT_Sharp/max_tree_node_nums" value="$(arg max_tree_node_nums)" type="int"/>
+    <param name="RRT_Sharp/use_informed_sampling" value="$(arg use_informed_sampling)" type="bool"/>
+    <param name="RRT_Sharp/use_GUILD_sampling" value="$(arg use_GUILD_sampling)" type="bool"/>
+
+    <param name="BRRT/steer_length" value="$(arg steer_length)" type="double"/>
+    <param name="BRRT/search_time" value="$(arg search_time)" type="double"/>
+    <param name="BRRT/max_tree_node_nums" value="$(arg max_tree_node_nums)" type="int"/>
+
+    <param name="BRRT_Star/steer_length" value="$(arg steer_length)" type="double"/>
+    <param name="BRRT_Star/search_radius" value="$(arg search_radius)" type="double"/>
+    <param name="BRRT_Star/search_time" value="$(arg search_time)" type="double"/>
+    <param name="BRRT_Star/max_tree_node_nums" value="$(arg max_tree_node_nums)" type="int"/>
+    <param name="BRRT_Star/use_informed_sampling" value="$(arg use_informed_sampling)" type="bool"/>
+    
+
+  </node>
+    <node pkg="path_finder" type="random_goal" name="random_goal" output="screen" if="$(eval not real_world)">
+  </node>
+
+</launch>

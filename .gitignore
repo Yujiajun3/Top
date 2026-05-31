@@ -39,3 +39,8 @@ compile_commands.json
 *.app
 
 benchmark**
+
+# Map and Path
+*.pcd
+*.pkl
+
