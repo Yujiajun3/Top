@@ -4,7 +4,7 @@
   <!-- Front-end path finder. The map is NOT loaded here: it comes from the
        mockamap that publishes /voxel_map.
 
-       Normally you do NOT launch this directly -- top/global_planning.launch
+       Normally you do NOT launch this directly: top/global_planning.launch
        starts the map, the TOP back-end and this finder together and feeds it the
        shared map geometry. Launch it standalone only to run the front-end alone
        (against an already-running /voxel_map).

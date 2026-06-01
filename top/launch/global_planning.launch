@@ -35,7 +35,7 @@
 
   <group if="$(arg rviz)">
     <node name="rviz" pkg="rviz" type="rviz" output="screen"
-      args="-d $(find top)/config/global_planning_for_test_split.rviz">
+      args="-d $(find top)/config/global_planning.rviz">
     </node>
   </group>
 
