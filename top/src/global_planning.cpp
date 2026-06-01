@@ -75,9 +75,6 @@ struct Config
 
     double debugTime;
 
-    int splitSeg;
-    double ratio;
-
     Config(const ros::NodeHandle &nh_priv)
     {
         nh_priv.getParam("MapTopic", mapTopic);
@@ -111,8 +108,6 @@ struct Config
         nh_priv.getParam("z_goal",z_goal);
         nh_priv.getParam("DebugTime",debugTime);
         nh_priv.getParam("logPath", logPath);
-        nh_priv.getParam("splitSeg", splitSeg);
-        nh_priv.getParam("ratio", ratio);
     }
 };
 

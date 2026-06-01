@@ -75,7 +75,6 @@ add_dependencies(global_planning
 # target_compile_definitions(global_planning PRIVATE YJJ_TEST)
 target_compile_definitions(global_planning 
   PRIVATE 
-  TRAJ_SPLIT 
   DEBUG_FLAG
   # USE_PARALLEL
   # ADD_HOOK
