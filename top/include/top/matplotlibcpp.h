@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint> // <cstdint> requires c++11 support
+#include <cstdlib> // std::getenv
 #include <functional>
 #include <iostream>
 #include <map>
@@ -134,6 +135,13 @@ private:
     char name[] = "plotting";
 #endif
     Py_SetProgramName(name);
+
+    // TOP: when MPLCPP_NO_SITE is set (see scripts/run_planning.sh), skip the
+    // system site-packages so the embedded interpreter uses only PYTHONPATH
+    // (a uv venv). This avoids clashing with an older system-wide matplotlib.
+    if (std::getenv("MPLCPP_NO_SITE") != nullptr) {
+        Py_NoSiteFlag = 1;
+    }
     Py_Initialize();
 
 #ifndef WITHOUT_NUMPY

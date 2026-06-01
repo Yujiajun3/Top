@@ -1,0 +1,14 @@
+# Python environment for the TOP package (managed with uv, Python 3.8).
+#
+# Build:   bash scripts/setup_env.sh
+# The venv MUST be Python 3.8 to stay ABI-compatible with the system
+# libpython3.8 that the C++ node embeds for matplotlib plotting.
+
+# --- convergence-curve plotting (C++ PlotConvergence + standalone python viz) ---
+matplotlib==3.7.5      # last release supporting Python 3.8
+PyQt5==5.15.11         # GUI backend (Qt5Agg) -> interactive windows without system tkinter
+numpy==1.24.4
+
+# --- GPU algorithm scripts (scripts/main.py etc.) ---
+# CUDA 12.x toolkit detected (nvcc 12.8). Requires a working NVIDIA driver/GPU at runtime.
+cupy-cuda12x

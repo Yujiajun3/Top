@@ -80,4 +80,4 @@ DebugTime:                  1.0
 
 # Plot ADMM residual/cost convergence curves with matplotlib after each solve
 # (interactive window; requires python3-tk + a display). Default off.
-PlotConvergence:            false
+PlotConvergence:            true
