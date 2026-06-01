@@ -46,12 +46,12 @@ namespace path_plan
       nh_.param("RRT_Sharp/max_tree_node_nums", max_tree_node_nums_, 0);
       nh_.param("RRT_Sharp/use_informed_sampling", use_informed_sampling_, true);
       nh_.param("RRT_Sharp/use_GUILD_sampling", use_GUILD_sampling_, true);
-      ROS_WARN_STREAM("[RRT#] param: steer_length: " << steer_length_);
-      ROS_WARN_STREAM("[RRT#] param: search_radius: " << search_radius_);
-      ROS_WARN_STREAM("[RRT#] param: search_time: " << search_time_);
-      ROS_WARN_STREAM("[RRT#] param: max_tree_node_nums: " << max_tree_node_nums_);
-      ROS_WARN_STREAM("[RRT#] param: use_informed_sampling: " << use_informed_sampling_);
-      ROS_WARN_STREAM("[RRT#] param: use_GUILD_sampling: " << use_GUILD_sampling_);
+      ROS_DEBUG_STREAM("[RRT#] param: steer_length: " << steer_length_);
+      ROS_DEBUG_STREAM("[RRT#] param: search_radius: " << search_radius_);
+      ROS_DEBUG_STREAM("[RRT#] param: search_time: " << search_time_);
+      ROS_DEBUG_STREAM("[RRT#] param: max_tree_node_nums: " << max_tree_node_nums_);
+      ROS_DEBUG_STREAM("[RRT#] param: use_informed_sampling: " << use_informed_sampling_);
+      ROS_DEBUG_STREAM("[RRT#] param: use_GUILD_sampling: " << use_GUILD_sampling_);
 
       sampler_.setSamplingRange(mapPtr->getOrigin(), mapPtr->getMapSize());
 

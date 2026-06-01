@@ -45,11 +45,11 @@ namespace path_plan
       nh_.param("BRRT_Star/search_time", search_time_, 0.0);
       nh_.param("BRRT_Star/max_tree_node_nums", max_tree_node_nums_, 0);
       nh_.param("BRRT_Star/use_informed_sampling", use_informed_sampling_, false);
-      ROS_WARN_STREAM("[BRRT*] param: steer_length: " << steer_length_);
-      ROS_WARN_STREAM("[BRRT*] param: search_radius: " << search_radius_);
-      ROS_WARN_STREAM("[BRRT*] param: search_time: " << search_time_);
-      ROS_WARN_STREAM("[BRRT*] param: max_tree_node_nums: " << max_tree_node_nums_);
-      ROS_WARN_STREAM("[BRRT*] param: use_informed_sampling: " << use_informed_sampling_);
+      ROS_DEBUG_STREAM("[BRRT*] param: steer_length: " << steer_length_);
+      ROS_DEBUG_STREAM("[BRRT*] param: search_radius: " << search_radius_);
+      ROS_DEBUG_STREAM("[BRRT*] param: search_time: " << search_time_);
+      ROS_DEBUG_STREAM("[BRRT*] param: max_tree_node_nums: " << max_tree_node_nums_);
+      ROS_DEBUG_STREAM("[BRRT*] param: use_informed_sampling: " << use_informed_sampling_);
 
       sampler_.setSamplingRange(mapPtr->getOrigin(), mapPtr->getMapSize());
 

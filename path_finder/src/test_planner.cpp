@@ -18,7 +18,6 @@ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
 IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY
 OF SUCH DAMAGE.
 */
-#include "self_msgs_and_srvs/GlbObsRcv.h"
 #include "occ_grid/occ_map.h"
 #include "path_finder/rrt_sharp.h"
 #include "path_finder/rrt_star.h"
@@ -30,48 +29,36 @@ OF SUCH DAMAGE.
 
 #include <ros/ros.h>
 #include <geometry_msgs/PoseStamped.h>
-#include <random>
+#include <geometry_msgs/PoseWithCovarianceStamped.h>
 
+// Front-end path finder: given a start and a goal it runs the selected
+// sampling-based planner(s) and publishes a list of discrete waypoints
+// (rrt_star_final_path -> /path_topic) for the back-end trajectory optimizer.
+//
+// Interaction (set start and goal repeatedly, plans on every new goal):
+//   start :  /initialpose            (rviz "2D Pose Estimate" or rostopic pub)
+//   goal  :  /move_base_simple/goal  (rviz "2D/3D Nav Goal" or rostopic pub)
+// The map comes from /voxel_map (published by the mockamap in the TOP launch).
 class TesterPathFinder
 {
 private:
     ros::NodeHandle nh_;
-    ros::Subscriber goal_sub_, start_sub_;
-    ros::Timer execution_timer_;
-    ros::Timer auto_timer_;
-    ros::ServiceClient rcv_glb_obs_client_;
+    ros::Subscriber goal_sub_, init_pose_sub_, odom_sub_;
+    ros::Timer map_wait_timer_;
 
     env::OccMap::Ptr env_ptr_;
     std::shared_ptr<visualization::Visualization> vis_ptr_;
-    shared_ptr<path_plan::RRTSharp> rrt_sharp_ptr_;
-    shared_ptr<path_plan::RRTStar> rrt_star_ptr_;
-    shared_ptr<path_plan::RRT> rrt_ptr_;
-    shared_ptr<path_plan::BRRT> brrt_ptr_;
-    shared_ptr<path_plan::BRRTStar> brrt_star_ptr_;
+    std::shared_ptr<path_plan::RRTSharp> rrt_sharp_ptr_;
+    std::shared_ptr<path_plan::RRTStar> rrt_star_ptr_;
+    std::shared_ptr<path_plan::RRT> rrt_ptr_;
+    std::shared_ptr<path_plan::BRRT> brrt_ptr_;
+    std::shared_ptr<path_plan::BRRTStar> brrt_star_ptr_;
 
     Eigen::Vector3d start_, goal_;
-    
-    // Two main endpoints for round-trip
-    Eigen::Vector3d endpoint_A_, endpoint_B_;
-    // Global start used for init
-    Eigen::Vector3d global_start_;
+    double default_z_;   // flight height used when an incoming 2D pose has z == 0
 
     bool run_rrt_, run_rrt_star_, run_rrt_sharp_;
     bool run_brrt_, run_brrt_star_;
-    bool wait_for_start_, start_rcved_;
-
-    // Multi-segment planning variables
-    int planning_time_;
-    int current_plan_count_;
-    std::vector<Eigen::Vector3d> rrt_full_path_;
-    std::vector<Eigen::Vector3d> rrt_star_full_path_;
-    std::vector<Eigen::Vector3d> rrt_sharp_full_path_;
-    std::vector<Eigen::Vector3d> brrt_full_path_;
-    std::vector<Eigen::Vector3d> brrt_star_full_path_;
-
-    // Auto test variables
-    bool auto_test_;
-    double map_size_x_, map_size_y_;
 
 public:
     TesterPathFinder(const ros::NodeHandle &nh) : nh_(nh)
@@ -108,342 +95,163 @@ public:
         brrt_star_ptr_->setVisualizer(vis_ptr_);
         vis_ptr_->registe<nav_msgs::Path>("brrt_star_final_path");
         vis_ptr_->registe<sensor_msgs::PointCloud2>("brrt_star_final_wpts");
-        
-        start_sub_ = nh_.subscribe("/start", 1, &TesterPathFinder::startCallback, this);
+
+        init_pose_sub_ = nh_.subscribe("/initialpose", 1, &TesterPathFinder::initPoseCallback, this);
         goal_sub_ = nh_.subscribe("/move_base_simple/goal", 1, &TesterPathFinder::goalCallback, this);
-        execution_timer_ = nh_.createTimer(ros::Duration(1), &TesterPathFinder::executionCallback, this);
-        rcv_glb_obs_client_ = nh_.serviceClient<self_msgs_and_srvs::GlbObsRcv>("/pub_glb_obs");
+        odom_sub_ = nh_.subscribe("/start", 1, &TesterPathFinder::odomCallback, this);
+        map_wait_timer_ = nh_.createTimer(ros::Duration(1.0), &TesterPathFinder::mapWaitCallback, this);
 
         double start_x, start_y, start_z;
         nh_.param("start_x", start_x, 0.0);
         nh_.param("start_y", start_y, 0.0);
         nh_.param("start_z", start_z, 1.0);
+        default_z_ = start_z;
         start_ = Eigen::Vector3d(start_x, start_y, start_z);
-        global_start_ = start_;
 
         nh_.param("run_rrt", run_rrt_, true);
         nh_.param("run_rrt_star", run_rrt_star_, true);
         nh_.param("run_rrt_sharp", run_rrt_sharp_, true);
         nh_.param("run_brrt", run_brrt_, false);
         nh_.param("run_brrt_star", run_brrt_star_, false);
-        
-        nh_.param("wait_for_start", wait_for_start_, false);
-        if (wait_for_start_) 
-            start_rcved_ = false;
-        else 
-            start_rcved_ = true;
-        
-        nh_.param("sequential_planning", planning_time_, 1);
-        current_plan_count_ = 0;
-
-        nh_.param("auto_test", auto_test_, false);
-        nh_.param("occ_map/map_size_x", map_size_x_, 200.0);
-        nh_.param("occ_map/map_size_y", map_size_y_, 200.0);
     }
     ~TesterPathFinder(){};
 
-    void startCallback(const nav_msgs::OdometryConstPtr &start_msg)
+    // Read a pose into a 3D point, falling back to the default flight height
+    // when the message carries no z (e.g. an rviz 2D pose / nav goal).
+    Eigen::Vector3d poseToPoint(const geometry_msgs::Pose &pose)
     {
-        start_[0] = start_msg->pose.pose.position.x;
-        start_[1] = start_msg->pose.pose.position.y;
-        start_[2] = start_msg->pose.pose.position.z;
-        start_rcved_ = true;
-        ROS_INFO_THROTTLE(1.0, "\n-----------------------------\nstart rcved at (%lf, %lf, %lf)", 
-                        start_.x(), start_.y(), start_.z());
+        Eigen::Vector3d p(pose.position.x, pose.position.y, pose.position.z);
+        if (std::abs(p.z()) < 1e-6)
+            p.z() = default_z_;
+        return p;
     }
 
-    void planOnce(Eigen::Vector3d current_goal)
+    // Start from odometry (when running on a robot).
+    void odomCallback(const nav_msgs::OdometryConstPtr &msg)
     {
-        if (start_.norm() == 0.0)
-        {
-            ROS_ERROR("no start rcved yet.");
-            return;
-        }
-        
-        goal_ = current_goal;
-        if (current_plan_count_ == 0) {
-            rrt_full_path_.clear();
-            rrt_star_full_path_.clear();
-            rrt_sharp_full_path_.clear();
-            brrt_full_path_.clear();
-            brrt_star_full_path_.clear();
-            ROS_INFO("Starting new multi-stage planning sequence (1/%d)...", planning_time_);
-        } else {
-             ROS_INFO("Continuing multi-stage planning sequence (%d/%d)...", current_plan_count_ + 1, planning_time_);
-        }
+        start_ = Eigen::Vector3d(msg->pose.pose.position.x,
+                                 msg->pose.pose.position.y,
+                                 msg->pose.pose.position.z);
+        ROS_INFO_THROTTLE(5.0, "[path_finder] start from odom: [%.2f, %.2f, %.2f]",
+                          start_.x(), start_.y(), start_.z());
+    }
 
-        ROS_INFO_STREAM("\n-----------------------------\ngoal rcved at " << goal_.transpose());
+    // Start from a manually set pose (rviz "2D Pose Estimate" / rostopic).
+    void initPoseCallback(const geometry_msgs::PoseWithCovarianceStamped::ConstPtr &msg)
+    {
+        start_ = poseToPoint(msg->pose.pose);
+        validateAndFindNewPos(start_);
         vis_ptr_->visualize_a_ball(start_, 0.3, "start", visualization::Color::pink);
-        vis_ptr_->visualize_a_ball(goal_, 0.3, "goal", visualization::Color::steelblue);
-
-        // Helper lambda to append path
-
-        auto appendPath = [&](std::vector<Eigen::Vector3d>& full_path, const std::vector<Eigen::Vector3d>& new_path) {
-            if (!full_path.empty() && !new_path.empty()) {
-                full_path.insert(full_path.end(), new_path.begin() + 1, new_path.end());
-            } else {
-                full_path.insert(full_path.end(), new_path.begin(), new_path.end());
-            }
-        };
-        
-        if (run_rrt_)
-        {
-            bool rrt_res = rrt_ptr_->plan(start_, goal_);
-            if (rrt_res)
-            {
-                appendPath(rrt_full_path_, rrt_ptr_->getPath());
-
-                if (current_plan_count_ == planning_time_ - 1) {
-                    vis_ptr_->visualize_path(rrt_full_path_, "rrt_final_path");
-                    vis_ptr_->visualize_pointcloud(rrt_full_path_, "rrt_final_wpts");
-                }
-                
-                vector<std::pair<double, double>> slns = rrt_ptr_->getSolutions();
-                ROS_INFO_STREAM("[RRT] segment path len: " << slns.back().first); 
-            }
-        }
-
-        if (run_rrt_star_)
-        {
-            bool rrt_star_res = rrt_star_ptr_->plan(start_, goal_);
-            if (rrt_star_res)
-            {
-                vector<vector<Eigen::Vector3d>> routes = rrt_star_ptr_->getAllPaths();
-                vis_ptr_->visualize_path_list(routes, "rrt_star_paths", visualization::blue);
-
-                appendPath(rrt_star_full_path_, rrt_star_ptr_->getPath());
-                
-                std::cout << "launch a path with length: " << rrt_star_full_path_.size() << std::endl;
-                if (current_plan_count_ == planning_time_ - 1) {
-                    vis_ptr_->visualize_path(rrt_star_full_path_, "rrt_star_final_path");
-                    vis_ptr_->visualize_pointcloud(rrt_star_full_path_, "rrt_star_final_wpts");
-                }
-
-                vector<std::pair<double, double>> slns = rrt_star_ptr_->getSolutions();
-                ROS_INFO_STREAM("[RRT*] segment path len: " << slns.back().first);
-            }
-        }
-
-        if (run_rrt_sharp_)
-        {
-            bool rrt_sharp_res = rrt_sharp_ptr_->plan(start_, goal_);
-            if (rrt_sharp_res)
-            {
-                appendPath(rrt_sharp_full_path_, rrt_sharp_ptr_->getPath());
-
-                if (current_plan_count_ == planning_time_ - 1) {
-                    vis_ptr_->visualize_path(rrt_sharp_full_path_, "rrt_sharp_final_path");
-                    vis_ptr_->visualize_pointcloud(rrt_sharp_full_path_, "rrt_sharp_final_wpts");
-                }
-
-                vector<std::pair<double, double>> slns = rrt_sharp_ptr_->getSolutions();
-                ROS_INFO_STREAM("[RRT#] segment path len: " << slns.back().first);
-            }
-        }
-
-        if (run_brrt_)
-        {
-            bool brrt_res = brrt_ptr_->plan(start_, goal_);
-            if (brrt_res)
-            {
-
-                appendPath(brrt_full_path_, brrt_ptr_->getPath());
-
-                if (current_plan_count_ == planning_time_ - 1) {
-                    vis_ptr_->visualize_path(brrt_full_path_, "brrt_final_path");
-                    vis_ptr_->visualize_pointcloud(brrt_full_path_, "brrt_final_wpts");
-                }
-
-                vector<std::pair<double, double>> slns = brrt_ptr_->getSolutions();
-                ROS_INFO_STREAM("[BRRT] segment path len: " << slns.back().first);
-            }
-        }
-
-        if (run_brrt_star_)
-        {
-            bool brrt_star_res = brrt_star_ptr_->plan(start_, goal_);
-            if (brrt_star_res)
-            {
-                appendPath(brrt_star_full_path_, brrt_star_ptr_->getPath());
-
-                if (current_plan_count_ == planning_time_ - 1) {
-                    vis_ptr_->visualize_path(brrt_star_full_path_, "brrt_star_final_path");
-                    vis_ptr_->visualize_pointcloud(brrt_star_full_path_, "brrt_star_final_wpts");
-                }
-
-                vector<std::pair<double, double>> slns = brrt_star_ptr_->getSolutions();
-                ROS_INFO_STREAM("[BRRT*] segment path len: " << slns.back().first);
-            }
-        }
-        
-        current_plan_count_++;
-        if (current_plan_count_ >= planning_time_) {
-            current_plan_count_ = 0;
-            ROS_INFO("Multi-stage planning sequence completed.");
-        }
-        
-        start_ = goal_;
+        ROS_INFO_STREAM("[path_finder] start set: [" << start_.transpose() << "]");
     }
 
-    void goalCallback(const geometry_msgs::PoseStamped::ConstPtr &goal_msg)
+    // A new goal triggers one start -> goal plan.
+    void goalCallback(const geometry_msgs::PoseStamped::ConstPtr &msg)
     {
-        if (auto_test_) return; // Disable manual goal in auto mode
-        
-        if (wait_for_start_ && !start_rcved_) {
-
-            start_[0] = goal_msg->pose.position.x;
-            start_[1] = goal_msg->pose.position.y;
-            start_[2] = goal_msg->pose.position.z + 1;
-
-            // if (env_ptr_->isOccupied(start_)){
-            //     ROS_WARN("Received start point is occupied. Cancel");
-            //     return;
-            // }
-
-            ROS_WARN_STREAM("Received start point via Goal Callback: " << start_.transpose());
-            ROS_WARN_STREAM("Checking Start Point: " << start_.transpose());
-            validateAndFindNewPos(start_);
-            
-            start_rcved_ = true;
-            global_start_ = start_;
-
-            ROS_INFO("Start point received via Goal Callback at (%.2f, %.2f, %.2f). Please set goal next.", 
-                     start_.x(), start_.y(), start_.z());
-            vis_ptr_->visualize_a_ball(start_, 0.3, "start", visualization::Color::pink);
-            return;
-        }
-
-        Eigen::Vector3d goal;
-        goal[0] = goal_msg->pose.position.x;
-        goal[1] = goal_msg->pose.position.y;
-        goal[2] = goal_msg->pose.position.z;
-        ROS_WARN_STREAM("Received Goal point via Goal Callback: " << goal.transpose());
-        ROS_WARN_STREAM("Checking Goal Point: " << goal.transpose());
-        validateAndFindNewPos(goal);
-        planOnce(goal);
+        goal_ = poseToPoint(msg->pose);
+        validateAndFindNewPos(goal_);
+        planOnce(start_, goal_);
     }
 
-    void autoTestCallback(const ros::TimerEvent &event)
-    {
-        if (current_plan_count_ == 0) {
-             // Initialization of endpoints
-             // Endpoint A: near global_start_
-             // Endpoint B: near global_start_ + offset
-             
-             endpoint_A_ = global_start_;
-             
-             // If start_ has drifted due to obstacle check, update A
-             if ((start_ - global_start_).norm() > 0.1) {
-                 endpoint_A_ = start_;
-             }
-
-             endpoint_B_ = Eigen::Vector3d(global_start_.x() + map_size_x_ - 10.0, 
-                                          global_start_.y() + map_size_y_ - 10.0, 
-                                          start_.z());
-                                          
-             ROS_INFO("Auto Test Round-Trip: A(%.2f, %.2f) <-> B(%.2f, %.2f)", 
-                      endpoint_A_.x(), endpoint_A_.y(), endpoint_B_.x(), endpoint_B_.y());
-        }
-        
-        // Round trip logic
-        // If current_plan_count_ is even (0, 2, 4...), we are at A, going to B.
-        // If current_plan_count_ is odd (1, 3, 5...), we are at B, going to A.
-        
-        Eigen::Vector3d target_base;
-        if (current_plan_count_ % 2 == 0) {
-            // At A, go to B
-            target_base = endpoint_B_;
-        } else {
-            // At B, go to A
-            target_base = endpoint_A_;
-        }
-        
-        // Add random fluctuation to target
-        std::random_device rd;
-        std::mt19937 gen(rd());
-        std::uniform_real_distribution<> dis(-5.0, 5.0);
-        
-        Eigen::Vector3d next_goal;
-        bool found = false;
-        int tries = 0;
-        
-        while (!found && tries < 50) {
-            next_goal = target_base + Eigen::Vector3d(dis(gen), dis(gen), 0);
-            if (env_ptr_->isFree(next_goal)) found = true;
-            tries++;
-        }
-        
-        if (!found) next_goal = target_base; // Fallback
-
-        ROS_INFO("Planning segment %d -> %s", current_plan_count_ + 1, (current_plan_count_ % 2 == 0) ? "B" : "A");
-        planOnce(next_goal);
-    }
-
-    void validateAndFindNewPos(Eigen::Vector3d &p)
-    {
-        if (env_ptr_->isOccupied(p))
-        {
-            ROS_WARN_STREAM("point " << p.transpose() << " is occupied. Searching for a new valid point...");
-            Eigen::Vector3d new_p = p;
-            bool found_free_space = false;
-            double search_radius = 0.0;
-            double resolution = env_ptr_->getResolution();
-
-            while (!found_free_space)
-            {
-                search_radius += resolution;
-                for (double dx = -search_radius; dx <= search_radius; dx += resolution)
-                {
-                    for (double dy = -search_radius; dy <= search_radius; dy += resolution)
-                    {
-                        for (double dz = -search_radius; dz <= search_radius; dz += resolution)
-                        {
-                            Eigen::Vector3d search_pt = p + Eigen::Vector3d(dx, dy, dz);
-                            if (env_ptr_->isFree(search_pt))
-                            {
-                                new_p = search_pt;
-                                found_free_space = true;
-                                goto found_new_point;
-                            }
-                        }
-                    }
-                }
-                if (search_radius > 2.0)
-                    break;
-            }
-
-        found_new_point:
-            if (found_free_space)
-            {
-                p = new_p;
-                ROS_INFO("Found a new point at (%f, %f, %f)", p.x(), p.y(), p.z());
-            }
-        }
-    }
-
-    void executionCallback(const ros::TimerEvent &event)
+    // Plan once from start to goal with every enabled planner, then visualize
+    // and publish the resulting waypoints.
+    void planOnce(const Eigen::Vector3d &start, const Eigen::Vector3d &goal)
     {
         if (!env_ptr_->mapValid())
         {
-            ROS_INFO("no map rcved yet.");
-            self_msgs_and_srvs::GlbObsRcv srv;
-            if (!rcv_glb_obs_client_.call(srv))
-                ROS_WARN("Failed to call service /pub_glb_obs");
+            ROS_WARN("[path_finder] map not ready, ignoring goal");
+            return;
         }
-        else
+
+        vis_ptr_->visualize_a_ball(start, 0.3, "start", visualization::Color::pink);
+        vis_ptr_->visualize_a_ball(goal, 0.3, "goal", visualization::Color::steelblue);
+        ROS_INFO_STREAM("[path_finder] plan [" << start.transpose() << "] -> [" << goal.transpose() << "]");
+
+        if (run_rrt_ && rrt_ptr_->plan(start, goal))
         {
-            ROS_WARN_STREAM("Checking Start Point: " << start_.transpose());
-            validateAndFindNewPos(start_);
-            global_start_ = start_;
-            
-            execution_timer_.stop();
-            
-            if (auto_test_) {
-                ROS_INFO("Auto Test Mode Enabled. Starting sequence in 1s...");
-                auto_timer_ = nh_.createTimer(ros::Duration(2.0), &TesterPathFinder::autoTestCallback, this);
-            }
+            auto path = rrt_ptr_->getPath();
+            vis_ptr_->visualize_path(path, "rrt_final_path");
+            vis_ptr_->visualize_pointcloud(path, "rrt_final_wpts");
+            reportPath("RRT", path, rrt_ptr_->getSolutions());
         }
-    };
+        if (run_rrt_star_ && rrt_star_ptr_->plan(start, goal))
+        {
+            vis_ptr_->visualize_path_list(rrt_star_ptr_->getAllPaths(), "rrt_star_paths", visualization::blue);
+            auto path = rrt_star_ptr_->getPath();
+            vis_ptr_->visualize_path(path, "rrt_star_final_path");
+            vis_ptr_->visualize_pointcloud(path, "rrt_star_final_wpts");
+            reportPath("RRT*", path, rrt_star_ptr_->getSolutions());
+        }
+        if (run_rrt_sharp_ && rrt_sharp_ptr_->plan(start, goal))
+        {
+            auto path = rrt_sharp_ptr_->getPath();
+            vis_ptr_->visualize_path(path, "rrt_sharp_final_path");
+            vis_ptr_->visualize_pointcloud(path, "rrt_sharp_final_wpts");
+            reportPath("RRT#", path, rrt_sharp_ptr_->getSolutions());
+        }
+        if (run_brrt_ && brrt_ptr_->plan(start, goal))
+        {
+            auto path = brrt_ptr_->getPath();
+            vis_ptr_->visualize_path(path, "brrt_final_path");
+            vis_ptr_->visualize_pointcloud(path, "brrt_final_wpts");
+            reportPath("BRRT", path, brrt_ptr_->getSolutions());
+        }
+        if (run_brrt_star_ && brrt_star_ptr_->plan(start, goal))
+        {
+            auto path = brrt_star_ptr_->getPath();
+            vis_ptr_->visualize_path(path, "brrt_star_final_path");
+            vis_ptr_->visualize_pointcloud(path, "brrt_star_final_wpts");
+            reportPath("BRRT*", path, brrt_star_ptr_->getSolutions());
+        }
+    }
+
+    void reportPath(const char *tag, const std::vector<Eigen::Vector3d> &path,
+                    const std::vector<std::pair<double, double>> &slns)
+    {
+        const double len = slns.empty() ? 0.0 : slns.back().first;
+        ROS_INFO("[path_finder] [%-5s] %zu waypoints, length %.2f m", tag, path.size(), len);
+    }
+
+    // Snap a point to the nearest free cell if it is occupied / out of bound.
+    void validateAndFindNewPos(Eigen::Vector3d &p)
+    {
+        if (!env_ptr_->isOccupied(p))
+            return;
+
+        const double resolution = env_ptr_->getResolution();
+        for (double r = resolution; r <= 2.0; r += resolution)
+        {
+            for (double dx = -r; dx <= r; dx += resolution)
+                for (double dy = -r; dy <= r; dy += resolution)
+                    for (double dz = -r; dz <= r; dz += resolution)
+                    {
+                        Eigen::Vector3d cand = p + Eigen::Vector3d(dx, dy, dz);
+                        if (env_ptr_->isFree(cand))
+                        {
+                            ROS_WARN_STREAM("[path_finder] [" << p.transpose()
+                                            << "] occupied, relocated to [" << cand.transpose() << "]");
+                            p = cand;
+                            return;
+                        }
+                    }
+        }
+        ROS_ERROR_STREAM("[path_finder] [" << p.transpose()
+                         << "] occupied and no free cell within 2 m; planning will likely fail");
+    }
+
+    // Wait (quietly) for the global map, then validate the initial start once.
+    void mapWaitCallback(const ros::TimerEvent &)
+    {
+        if (!env_ptr_->mapValid())
+        {
+            ROS_INFO_THROTTLE(5.0, "[path_finder] waiting for map on /voxel_map ...");
+            return;
+        }
+        validateAndFindNewPos(start_);
+        ROS_INFO_STREAM("[path_finder] map ready; start [" << start_.transpose()
+                        << "]. Set a goal on /move_base_simple/goal to plan.");
+        map_wait_timer_.stop();
+    }
 };
 
 int main(int argc, char **argv)

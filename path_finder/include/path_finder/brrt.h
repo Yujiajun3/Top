@@ -43,9 +43,9 @@ namespace path_plan
       nh_.param("BRRT/steer_length", steer_length_, 0.0);
       nh_.param("BRRT/search_time", search_time_, 0.0);
       nh_.param("BRRT/max_tree_node_nums", max_tree_node_nums_, 0);
-      ROS_WARN_STREAM("[BRRT] param: steer_length: " << steer_length_);
-      ROS_WARN_STREAM("[BRRT] param: search_time: " << search_time_);
-      ROS_WARN_STREAM("[BRRT] param: max_tree_node_nums: " << max_tree_node_nums_);
+      ROS_DEBUG_STREAM("[BRRT] param: steer_length: " << steer_length_);
+      ROS_DEBUG_STREAM("[BRRT] param: search_time: " << search_time_);
+      ROS_DEBUG_STREAM("[BRRT] param: max_tree_node_nums: " << max_tree_node_nums_);
 
       sampler_.setSamplingRange(mapPtr->getOrigin(), mapPtr->getMapSize());
 

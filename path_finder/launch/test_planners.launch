@@ -1,23 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <launch>
 
-  <group ns="path_finder_node">
-    <include file="$(find path_finder)/launch/mockmap_large.launch">
-    </include>
-  </group>
+  <!-- Front-end path finder. The map is NOT loaded here: it comes from the
+       mockamap in the TOP launch (publishes /voxel_map). Run that first:
+         roslaunch top global_planning.launch
+       then this launch, then send start/goal:
+         start: /initialpose          (rviz "2D Pose Estimate" or rostopic pub)
+         goal : /move_base_simple/goal (rviz Nav Goal or rostopic pub) -> plans -->
 
-  <arg name="real_world"  default="true"/>
-  <arg name="global_env_pcd2_topic" value="/voxel_map" />
-  
+  <!-- occ_map geometry, kept consistent with the TOP mockamap
+       (resolution 0.25, 200x200x5 cells -> 50x50x1.25 m, centred at origin) -->
+  <arg name="map_origin_x"   value="-25.0" />
+  <arg name="map_origin_y"   value="-25.0" />
+  <arg name="map_origin_z"   value="0.0" />
+  <arg name="map_size_x"     value="50.0" />
+  <arg name="map_size_y"     value="50.0" />
+  <arg name="map_size_z"     value="1.25" />
+  <arg name="resolution"     value="0.25" />
+  <arg name="inflate_radius" value="0.25" />
+
   <arg name="start_x" value="0.5" />
   <arg name="start_y" value="0.5" />
-  <arg name="start_z" value="0.0" />
-
-  <arg name="sequential_planning" value="1" />
-  
-  <!-- Auto Test Option -->
-  <arg name="auto_test" value="false" />
-  <arg name="wait_for_start" value="true" />
+  <arg name="start_z" value="1.0" />
 
   <arg name="steer_length" value="4.0" />
   <arg name="search_radius" value="5.0" />
@@ -32,7 +36,6 @@
   <arg name="run_brrt_star" value="false" />
 
   <node pkg="path_finder" type="path_finder" name="path_finder_node" output="screen">
-    <remap from="/global_cloud" to="$(arg global_env_pcd2_topic)"/>
     <remap from="/start"        to="/ekf/odometry"/>
     <remap from="~rrt_star_final_path" to="/path_topic"/>
     <remap from="~rrt_star_final_wpts" to="/path_topic_wpts"/>
@@ -40,9 +43,6 @@
     <param name="start_x" value="$(arg start_x)" type="double"/>
     <param name="start_y" value="$(arg start_y)" type="double"/>
     <param name="start_z" value="$(arg start_z)" type="double"/>
-    <param name="sequential_planning" value="$(arg sequential_planning)" type="int"/>
-    <param name="auto_test" value="$(arg auto_test)" type="bool"/>
-    <param name="wait_for_start" value="$(arg wait_for_start)" type="bool"/>
 
     <param name="run_rrt" value="$(arg run_rrt)" type="bool"/>
     <param name="run_rrt_star" value="$(arg run_rrt_star)" type="bool"/>
@@ -50,6 +50,7 @@
     <param name="run_brrt" value="$(arg run_brrt)" type="bool"/>
     <param name="run_brrt_star" value="$(arg run_brrt_star)" type="bool"/>
 
+    <!-- occ_map reads occ_map/*, remapped to map/* set below -->
     <remap from="~occ_map/origin_x" to="~map/x_origin" />
     <remap from="~occ_map/origin_y" to="~map/y_origin" />
     <remap from="~occ_map/origin_z" to="~map/z_origin" />
@@ -58,6 +59,15 @@
     <remap from="~occ_map/map_size_z" to="~map/z_size" />
     <remap from="~occ_map/resolution" to="~map/resolution" />
     <remap from="~occ_map/inf_radius" to="~map/inflate_radius" />
+
+    <param name="map/x_origin"      value="$(arg map_origin_x)" type="double"/>
+    <param name="map/y_origin"      value="$(arg map_origin_y)" type="double"/>
+    <param name="map/z_origin"      value="$(arg map_origin_z)" type="double"/>
+    <param name="map/x_size"        value="$(arg map_size_x)" type="double"/>
+    <param name="map/y_size"        value="$(arg map_size_y)" type="double"/>
+    <param name="map/z_size"        value="$(arg map_size_z)" type="double"/>
+    <param name="map/resolution"    value="$(arg resolution)" type="double"/>
+    <param name="map/inflate_radius" value="$(arg inflate_radius)" type="double"/>
 
     <param name="RRT/steer_length" value="$(arg steer_length)" type="double"/>
     <param name="RRT/search_radius" value="$(arg search_radius)" type="double"/>
@@ -87,10 +97,7 @@
     <param name="BRRT_Star/search_time" value="$(arg search_time)" type="double"/>
     <param name="BRRT_Star/max_tree_node_nums" value="$(arg max_tree_node_nums)" type="int"/>
     <param name="BRRT_Star/use_informed_sampling" value="$(arg use_informed_sampling)" type="bool"/>
-    
 
-  </node>
-    <node pkg="path_finder" type="random_goal" name="random_goal" output="screen" if="$(eval not real_world)">
   </node>
 
 </launch>
