@@ -5,6 +5,7 @@ void top::TopOptimizer::initialize()
             {
                 
                 traj_pub = nh.advertise<top::PolyTraj>("TOP/trajectory", 1);
+                conv_pub = nh.advertise<std_msgs::Float64MultiArray>("top/convergence", 1);
 
                 Print_t("seg num: ",SEG_NUM);
                 Print_t("hpolys size: ", hPolys.size());

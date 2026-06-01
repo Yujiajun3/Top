@@ -78,7 +78,7 @@ z_goal:                     2.2
 DebugTime:                  1.0
 
 
-# Plot ADMM residual/cost convergence curves with matplotlib after each solve
-# (interactive window). To use it, set true and launch via scripts/run_planning.sh
-# (uv venv + a display); see scripts/ENV.md. Default off.
-PlotConvergence:            false
+# Publish per-solve ADMM residual/cost convergence curves on /top/convergence.
+# Visualize them with scripts/plot_convergence.py (run in the uv venv);
+# see scripts/ENV.md.
+PlotConvergence:            true

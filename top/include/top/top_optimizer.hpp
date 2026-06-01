@@ -11,6 +11,7 @@
 #include "top/lbfgs.hpp"
 #include <spdlog/spdlog.h>
 #include <top/PolyTraj.h>
+#include <std_msgs/Float64MultiArray.h>
 #include <top/PolyTrajSer.h>
 #include <top/debug.hpp>
 
@@ -185,6 +186,7 @@ namespace top
 
             ros::NodeHandle nh;
             ros::Publisher traj_pub;
+            ros::Publisher conv_pub;   // per-solve convergence curves (Float64MultiArray)
 
             Vector3d P_start,P_goal;
            
@@ -471,12 +473,31 @@ namespace top
                                      cost_per_iter.back(), r_p_, r_d_);
 
                         if (plot_convergence_)
-                            visualizer.plotConvergence(primal_residual, dual_residual, cost_per_iter);
+                            publishConvergence();
 
                         break;
                     }
                 }
             }
+
+            // Publish the per-iteration convergence curves of the last solve as a
+            // Float64MultiArray laid out as 3 x N: [primal residual; dual residual;
+            // cost]. scripts/plot_convergence.py subscribes and plots them.
+            void publishConvergence() {
+                const size_t n = std::min({primal_residual.size(),
+                                           dual_residual.size(),
+                                           cost_per_iter.size()});
+                std_msgs::Float64MultiArray msg;
+                msg.layout.dim.resize(2);
+                msg.layout.dim[0].label = "series"; msg.layout.dim[0].size = 3; msg.layout.dim[0].stride = 3 * n;
+                msg.layout.dim[1].label = "iter";   msg.layout.dim[1].size = n; msg.layout.dim[1].stride = n;
+                msg.data.reserve(3 * n);
+                msg.data.insert(msg.data.end(), primal_residual.begin(), primal_residual.begin() + n);
+                msg.data.insert(msg.data.end(), dual_residual.begin(),   dual_residual.begin() + n);
+                msg.data.insert(msg.data.end(), cost_per_iter.begin(),   cost_per_iter.begin() + n);
+                conv_pub.publish(msg);
+            }
+
             // Uav Trajectory Time Allocation using trapezoid rule
             void update_delta_T_(const double& Distance, double& delta_T_i)
             {
