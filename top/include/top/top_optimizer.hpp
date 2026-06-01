@@ -147,13 +147,6 @@ namespace top
                         return Eigen::Map<Eigen::Matrix<Scalar, rows, cols>>(data_ + index * rows * cols);
                     }
 
-                    // const Eigen::Matrix<Scalar, rows, cols>& operator()(int index) const {
-                    //     if (index < 0 || index >= total_matrices_) {
-                    //         throw std::out_of_range("Index out of range");
-                    //     }
-                    //     return Eigen::Map<const Eigen::Matrix<Scalar, rows, cols>>(data_ + index * rows * cols);
-                    // }
-
                 private:
                     Scalar* data_;
                     int total_matrices_;
@@ -298,10 +291,8 @@ namespace top
             std::vector<Matrix<double, 10, 6>> C_S_d;
             std::vector<Matrix<double, 30, 18>> C_S_3_d;
 
-            // 避碰不等式约束系数矩阵A,及其导数A_d
+            // Collision-avoidance inequality constraint coefficient matrix A and its derivative A_d
             std::vector<Matrixnk_18d> A_d;
-
-            // std::vector<std::vector<Matrix3_18d>> A_vec_d;
 
             Matrix6d PVA2C;
             Matrix<double, 5, 6> M_C2PVAJS_0;
@@ -315,7 +306,7 @@ namespace top
             std::vector<double> cost_per_iter;
             std::vector<std::pair<double, int>> m_cost_value_pair;
 
-            // 每段的时间分配间隔
+            // Time-allocation interval for each segment
             std::vector<double> delta_T;
 
 
@@ -387,11 +378,6 @@ namespace top
 
                     print_vec("primal_residual_vec",primal_residual_vec);
                     print_vec("dual_residual_vec",dual_residual_vec);
-
-                    // print("C_S1: ", C_S1[i]);
-                    // print("C_S2: ", C_S2[i]);
-                    // print("C_S: ", C_S[i]);
-                    // print("C_S_3: ", C_S_3[i]);
             }
 
             void split(int i=0,double ratio = 0.5){
@@ -456,9 +442,7 @@ namespace top
                 M.block<5,6>(4,6) = - Matrix<double,5,6>(C2PVAJS(0));
                 M.block<3,6>(9,6) = Matrix3_6d(C2PVA(delta_T[i]));
                 
-                // std::cout << "M: " << M << std::endl;
                 // get new c_i and c_i_plus_1
-                // auto c_vec = M.colPivHouseholderQr().solve(b);
                 auto res = M.inverse() * B;
 
                 //extern x
@@ -498,7 +482,7 @@ namespace top
                 C_S_3.insert(C_S_3.begin() + i + 1, C_S_3[i]);
 
                 // continuous dual variables
-                std::vector<double> u_i_plus_1(30,0.0);//?初始化给0合理吗
+                std::vector<double> u_i_plus_1(30,0.0);//? Is initializing to 0 reasonable?
                 u.insert(u.begin() + i + 1, u_i_plus_1.begin(), u_i_plus_1.end());
 
 
@@ -536,70 +520,17 @@ namespace top
                 // Certainly problem here
                 Matrixnk_18d A_i_plus_1;
                 
-                //! wrong NEXT应该在下方
-                //! wrong 时间错误
-                // Print_split("A_i_raw.rows()",A[i].rows());
-                // Print_split("A_i_raw.cols()",A[i].cols());
-                // Print_split("A_i_raw\n",A[i]);
+                //! wrong NEXT should be below
+                //! wrong time error
                 A_i_plus_1.resize(NUM_K*Num_of_waypoints+NUM_K_NEXT,18);
                 A_i_plus_1 = A[i].bottomRows(NUM_K*Num_of_waypoints+NUM_K_NEXT);
-                //! 对的
-                // A[i].resize(NUM_K*Num_of_waypoints+NUM_K_LAST,18);
+                //! correct
                 A[i].conservativeResize(NUM_K*Num_of_waypoints+NUM_K_LAST,18);
-                // Print_split("NUM_K",NUM_K);
-                // Print_split("NUM_K_LAST",NUM_K_LAST);
-                // Print_split("NUM_K_NEXT",NUM_K_NEXT);
-                // Print_split("A_i_plus_1.rows()",A_i_plus_1.rows());
-                // Print_split("A_i_plus_1.cols()",A_i_plus_1.cols());
-                // Print_split("A_i.rows()",A[i].rows());
-                // Print_split("A_i.cols()",A[i].cols());
-                // Print_split("A_i_plus_1\n",A_i_plus_1);
-                // Print_split("A_i\n",A[i]);
 
                 VectorXd b_i_plus_1;
                 b_i_plus_1.resize(NUM_K*Num_of_waypoints+NUM_K_NEXT);
                 b_i_plus_1 = b[i].bottomRows(NUM_K*Num_of_waypoints+NUM_K_NEXT);
-                // b[i].resize(NUM_K*Num_of_waypoints+NUM_K_LAST);
                 b[i].conservativeResize(NUM_K*Num_of_waypoints+NUM_K_LAST);
-
-                // int sample_i = 0;
-                // for (int j=0;j<Num_of_waypoints;j++) {
-                //     double _T = j * delta_T[i] / (Num_of_waypoints - 1);
-                //     if(_T <= t_i){
-                //         if (i == 0) {
-                //             INEQUALITY_A_0(A[0], hPolys[0],hPolys[1], _T, NUM_K,0,j);
-                //             INEQUALITY_B_0(b[0], hPolys[0],hPolys[1], NUM_K,0,j);
-                //         }
-                //         else if (i == SEG_NUM-1) {
-                //             INEQUALITY_A_N(A[i], hPolys[i],hPolys[i-1], _T, NUM_K,NUM_K_LAST,j);
-                //             INEQUALITY_B_N(b[i], hPolys[i],hPolys[i-1], NUM_K,NUM_K_LAST,j);
-                //         }
-                //         else {
-                //             INEQUALITY_A(A[i], hPolys[i], hPolys[i-1],hPolys[i+1], _T, NUM_K,NUM_K_LAST,0,j);
-                //             INEQUALITY_B(b[i], hPolys[i], hPolys[i-1],hPolys[i+1], NUM_K,NUM_K_LAST,0,j);
-                //         }
-                //         sample_i++;
-                //     }
-                //     else{
-                //         if (i == 0) {
-                //             INEQUALITY_A_0(A_i_plus_1, hPolys[0],hPolys[1], _T-t_i, NUM_K,NUM_K_NEXT,j);
-                //             INEQUALITY_B_0(b_i_plus_1, hPolys[0],hPolys[1], NUM_K,NUM_K_NEXT,j);
-                //         }
-                //         else if (i == SEG_NUM-1) {
-                //             INEQUALITY_A_N(A_i_plus_1,hPolys[i], hPolys[i-1], _T-t_i, NUM_K,0,j);
-                //             INEQUALITY_B_N(b_i_plus_1,hPolys[i], hPolys[i-1], NUM_K,0,j);
-                //         }
-                //         else {
-                //             INEQUALITY_A(A_i_plus_1, hPolys[i],hPolys[i-1],hPolys[i+1], _T-t_i, NUM_K,0
-                //                 ,NUM_K_NEXT,j-sample_i);
-                //             INEQUALITY_B(b_i_plus_1, hPolys[i],hPolys[i-1],hPolys[i+1], NUM_K,0,NUM_K_NEXT,j-sample_i);
-                //         }
-                //     }
-                // }
-                // A[i].resize(NUM_K*sample_i+NUM_K_LAST,18);
-                // b[i].resize(NUM_K*sample_i+NUM_K_LAST);
-                // A_i_plus_1.resize(NUM_K*(Num_of_waypoints - sample_i)+NUM_K_NEXT,18);
-                // b_i_plus_1.resize(NUM_K*(Num_of_waypoints - sample_i)+NUM_K_NEXT);
 
                 A.insert(A.begin() + i + 1, A_i_plus_1);
 
@@ -623,29 +554,12 @@ namespace top
                 /* ******************************* */
                 /* dynamic feasibility constraints */
                 /* ******************************* */
-                // sample_i = 0;
                 A_vec.insert(A_vec.begin() + i + 1, A_vec[i]);
-                // for (int j = 0; j < Num_of_waypoints_dy; j++) {
-                //     double _T = j * delta_T[i] / (Num_of_waypoints_dy - 1);
-                //     if(_T <= t_i){
-                //         A_vec[i][j] = Eigen::kroneckerProduct(Matrix3d::Identity(),Matrix<double, 1, 6>(Initial_Vec(_T)));
-                //         sample_i ++;
-                //     }
-                //     else{
-                //         A_vec[i+1][j] = Eigen::kroneckerProduct(Matrix3d::Identity(),Matrix<double, 1, 6>(Initial_Vec(_T-t_i)));
-                //     }
-                // }
-                // A_vec[i].resize(sample_i);
-                // A_vec[i+1].resize(Num_of_waypoints_dy - sample_i);
-                
+
                 // dynamic consensus variables
-                // V_dy[i].resize(sample_i);
                 V_dy.insert(V_dy.begin() + i + 1, std::vector<VectorXd>(Num_of_waypoints_dy, VectorXd::Zero(3)));
 
                 // dynamic dual variables
-                // w[i].resize(sample_i);
-                // w_dy[i].resize(sample_i);
-                // w.insert(w.begin() + i + 1, std::vector<double>(Num_of_waypoints_dy - sample_i, 0.0));
                 w_dy.insert(w_dy.begin() + i + 1, std::vector<VectorXd>(Num_of_waypoints_dy , VectorXd::Zero(3)));
 
                 /* ******** */
@@ -668,10 +582,6 @@ namespace top
                 /* Other */
                 /* ***** */
 
-                // gap_z.insert(gap_z.begin()+i+1,0.0);
-                // gap_z_vec.insert(gap_z_vec.begin()+i+1,0.0);
-                // pos_gap.insert(pos_gap.begin()+i+1,0.0);
-                // vec_gap.insert(vec_gap.begin()+i+1,0.0);
                 SEG_NUM++;
 
             }
@@ -707,27 +617,10 @@ namespace top
                         update_r_old(i,x.data(),z.data(),z_old.data());
                     });
 
-                    // update_for((size_t)0, SEG_NUM, [&](size_t i){
-                    //     update_r(i,x.data(),z.data(),z_old.data());
-                    // });
-
                     r_p_ = std::accumulate(primal_residual_vec.begin(), primal_residual_vec.end()-1, 0.0);
                     r_d_ = std::accumulate(dual_residual_vec.begin(), dual_residual_vec.end()-1, 0.0);
                     primal_residual.push_back(r_p_);
                     dual_residual.push_back(r_d_);
-                    
-                    // Print_split("*************************",_iter,"*************************");
-                    // for (size_t i = 0; i < primal_residual_vec.size(); ++i) {
-                    //     if (debug_test)
-                    //     {
-                    //         Print_split("primal_residual_vec[",i,"]:",primal_residual_vec[i]);
-                    //         Print_split("dual_residual_vec[",i,"]:",dual_residual_vec[i]);
-                    //     }
-                    //     else{
-                    //         Print_split("primal_residual_test[",i,"]:",primal_residual_vec_test[i]);
-                    //         Print_split("dual_residual_test[",i,"]:",dual_residual_vec_test[i]);
-                    //     }
-                    // }
 
                     // update s
                     update_for((size_t)0, SEG_NUM, [&](size_t i){
@@ -745,10 +638,6 @@ namespace top
                     });
 
                     // update w
-                    // update_for((size_t)0, SEG_NUM, [&](size_t i){
-                    //     update_w_lbfgs(x.data(),w[i],i);
-                    // });
-
                     update_for((size_t)0, SEG_NUM, [&](size_t i){
                         update_w_close(i,x.data(),w_dy[i]);
                     });
@@ -767,12 +656,6 @@ namespace top
                     Rho=std::min(Rho,1e20);
                     Rho=std::max(Rho,1e-20); 
                     rho_vec.push_back(Rho);
-
-                    // if(_iter >= 0 && _iter <5)
-                    // {
-                    //     print("Run new Iteration: ", _iter);
-                    //     print_state(SEG_NUM-1);
-                    // }
 
                     if (_iter >= maximum_step||(r_p_<SEG_NUM*pow(0.1,2) && r_d_<SEG_NUM*pow(0.1,2))) {
                         
@@ -793,30 +676,27 @@ namespace top
             // Uav Trajectory Time Allocation using trapezoid rule
             void update_delta_T_(const double& Distance, double& delta_T_i)
             {
-                // 计算加速和减速阶段的时间及位移
+                // Compute the time and displacement of the acceleration and deceleration phases
                 double t_accel = v_max / acc_max;
-                double d_accel = 0.5 * acc_max * t_accel * t_accel; // 加速阶段位移
+                double d_accel = 0.5 * acc_max * t_accel * t_accel; // acceleration-phase displacement
 
-                double t_decel = t_accel; // 减速时间等于加速时间
-                double d_decel = d_accel; // 减速阶段位移等于加速阶段位移
+                double t_decel = t_accel; // deceleration time equals acceleration time
+                double d_decel = d_accel; // deceleration-phase displacement equals acceleration-phase displacement
 
-                // 判断是否存在匀速阶段
+                // Determine whether a constant-velocity (cruise) phase exists
                 double d_remaining = Distance - (d_accel + d_decel);
                 if (d_remaining > 0) {
-                    // 存在匀速阶段
+                    // Cruise phase exists
                     double t_cruise = d_remaining / v_max;
                     double t_total = t_accel + t_cruise + t_decel;
                     delta_T_i = t_total;
                 } else {
-                    // 不存在匀速阶段，调整最大速度
+                    // No cruise phase; adjust the peak velocity
                     double v_peak = sqrt(acc_max * Distance);
                     t_accel = v_peak / acc_max;
                     double t_total = 2 * t_accel;
                     delta_T_i = t_total;
                 }
-
-                // debug for time allocation
-                // delta_T_i = debug_time;
             }
 
             // set all variables of hpoly which is less than _tolerance to be zero
@@ -834,9 +714,6 @@ namespace top
 
 
             void visualize(){
-                // visualizer.pack(x.data(), SEG_NUM,delta_T);
-                // visualizer.show();
-                //visualizer.showCost(m_cost_value_pair);
                 visualizer.showResidual(rho_vec, primal_cnt,"Rho");
                 visualizer.showResidual(primal_residual, primal_cnt,"Primal Residual");
                 visualizer.showResidual(dual_residual, primal_cnt,"Dual Residual");
@@ -845,8 +722,8 @@ namespace top
                 visualizer.close();
             }
 
-            //不等式系数A框架的构建,行数为n*NUM_K+NUM_K_LAST+NUM_K_NEXT，列数为18
-            //! 第i个polyhedron 第i-1个polyhedron 第i+1个polyhedron
+            // Builds the inequality coefficient matrix A; number of rows is n*NUM_K+NUM_K_LAST+NUM_K_NEXT, number of columns is 18
+            //! i-th polyhedron, (i-1)-th polyhedron, (i+1)-th polyhedron
             void INEQUALITY_A(Matrixnk_18d& A,const MatrixX4d& hpoly,const MatrixX4d& hpoly_LAST,const MatrixX4d& hpoly_NEXT,double _T,int NUM_K,int NUM_K_LAST,int NUM_K_NEXT,int j);
 
             void INEQUALITY_A_D(Matrixnk_18d& A,const MatrixX4d& hpoly,const MatrixX4d& hpoly_LAST,const MatrixX4d& hpoly_NEXT,double _T,int NUM_K,int NUM_K_LAST,int NUM_K_NEXT,int j);
@@ -883,7 +760,7 @@ namespace top
                 }
 
             }
-            //不等式约束右端项b的构建，行数为n*NUM_K+NUM_K_LAST+NUM_K_NEXT，列数为1
+            // Builds the right-hand-side vector b of the inequality constraints; number of rows is n*NUM_K+NUM_K_LAST+NUM_K_NEXT, number of columns is 1
             void INEQUALITY_B(VectorXd& b,const MatrixX4d& hpoly,const MatrixX4d& hpoly_LAST,const MatrixX4d& hpoly_NEXT,int NUM_K,int NUM_K_LAST,int NUM_K_NEXT,int j){
                 if (j==0 && NUM_K_LAST>0) {
                     b.block(0,0,NUM_K_LAST,1) = hpoly_LAST.col(3);
@@ -915,14 +792,10 @@ namespace top
             // Dynamics Feasibility inequality constraints cofficient matrix A_vec
             void INEQUALITY_A_VEC(Matrixn_6d& A_vec,int _T,int j){
 
-                //    A_vec.block<1,6>(j,0) = Matrix<double, 1, 6>(Initial_Vec(_T));
-
             }
 
             // Dynamics Feasibility inequality constraints cofficient matrix A_acc
             void INEQUALITY_A_ACC(Matrixn_6d& A_acc,int _T,int j){
-
-                   // A_acc.block<1,6>(j,0) = Matrix<double, 1, 6>(Initial_Acc(_T));
 
             }
 

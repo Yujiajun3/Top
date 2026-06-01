@@ -144,7 +144,7 @@ public:
 
         //     wayPointsPub.publish(wayPointsMarker);
         // }
-        // 把bs中的waypoints可视化
+        // visualize the waypoints in bs
     if (waypoints.size() > 0) {
         for (int i = 0; i < waypoints.size(); i++) {
             geometry_msgs::Point32 point;

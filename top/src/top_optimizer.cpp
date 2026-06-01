@@ -6,7 +6,6 @@ void top::TopOptimizer::initialize()
                 
                 traj_pub = nh.advertise<top::PolyTraj>("TOP/trajectory", 1);
 
-                //std::cout<<"seg num: "<<SEG_NUM<<std::endl;
                 Print_t("seg num: ",SEG_NUM);
                 Print_t("hpolys size: ", hPolys.size());
 
@@ -29,9 +28,7 @@ void top::TopOptimizer::initialize()
 
                 // assign the size of A_vec,A_vec_d,A_acc
                 A_vec.resize(SEG_NUM, std::vector<Matrix3_18d>(Num_of_waypoints_dy,Matrix3_18d::Zero()));
-                // A_vec_d.resize(SEG_NUM, std::vector<Matrix3_18d>(Num_of_waypoints,Matrix3_18d::Zero()));
                 Vec_2_waypoints.resize(SEG_NUM);
-                // A_acc.resize(SEG_NUM);
 
                 // assign the size of u_i,z_i
                 u_i.resize(SEG_NUM);
@@ -40,7 +37,6 @@ void top::TopOptimizer::initialize()
                 // assign the size of w, w_dy, u_dy
                 w.resize(SEG_NUM, std::vector<double>(Num_of_waypoints_dy,0.0));
                 w_dy.resize(SEG_NUM, std::vector<VectorXd>(Num_of_waypoints_dy,VectorXd::Zero(3)));
-                // s_dy.resize(SEG_NUM, std::vector<double>(Num_of_waypoints,0.0));
                 V_dy.resize(SEG_NUM, std::vector<VectorXd>(Num_of_waypoints_dy,VectorXd::Zero(3)));
 
                 // assign the size of delta_T
@@ -77,7 +73,7 @@ void top::TopOptimizer::initialize()
                     for (int j=0; j<Num_of_waypoints_dy; j++) {
                         double _T = j*delta_T[i]/(Num_of_waypoints_dy-1);
                         for (int k=0; k<3; k++) {
-                            //对角矩阵,Initial_V初始化
+                            // diagonal matrix, initialized with Initial_V
                             A_vec[i][j].block<1,6>(k,6*k) = Matrix<double, 1,6>(Initial_Vec(_T));
                         }
                     }
@@ -95,21 +91,13 @@ void top::TopOptimizer::initialize()
                                 0,0,0;
                     PVA2C=Matrix6d(WAYPOINTS_MAPPING(delta_T[i])).inverse();
                     x_map=PVA2C*start_goal;
-                    // Matrix6_3d x_map_test = x_map;
-                    // std::cout << "start_goal" << i << ": " << start_goal << std::endl;
-                    // std::cout << "delta_T" << i << ": " << delta_T[i] << std::endl;
-                    // std::cout << "x_map" << i << ": " << x_map_test << std::endl;
-                    
+
                     //initialize z
                     // z_dim (N+1,5,3)
                     if (i == 0) {
                         M_C2PVAJS_0=Matrix<double, 5, 6>(C2PVAJS(0));
-                        // M_C2PVAJS_T=Matrix<double, 5, 6>(C2PVAJS(delta_T[i]));
                         Map<Matrix5_3d> z_map_0(z.data());
-                        // Map<Matrix5_3d> z_map_T(z.data()+(i+1)*5*3);
                         z_map_0=M_C2PVAJS_0*x_map;
-                        // z_map_T=M_C2PVAJS_T*x_map;
-                        // std::cout<<"z_map_0_temp:"<<Matrix5_3d(z_map_0)<<std::endl;
                     }
                     M_C2PVAJS_T=Matrix<double, 5, 6>(C2PVAJS(delta_T[i]));
                     Map<Matrix5_3d> z_map_T(z.data()+(i+1)*5*3);
@@ -117,9 +105,8 @@ void top::TopOptimizer::initialize()
 
                     
 
-                    //std::cout<<"initialize A and b begin"<<std::endl;
                     // initialize A[i] and b[i] using the hPolys[i]'s left cols three and right one col respectively.
-                    // 对Num_of_waypoints个点分别使用INEQUALITY_A，并且按行存储在A[i]中
+                    // Apply INEQUALITY_A to each of the Num_of_waypoints points and store them row by row in A[i]
                     int NUM_K;
                     int NUM_K_LAST = 0;
                     int NUM_K_NEXT = 0;
@@ -139,7 +126,7 @@ void top::TopOptimizer::initialize()
 
                     NUM_K=hPolys[i].rows();
                     
-                    //! 第i段的不等式矩阵A的行数为 上一个polyhedron的行数+下一个polyhedron的行数+当前polyhedron*采样点个数
+                    //! The row count of the inequality matrix A for segment i is: rows of previous polyhedron + rows of next polyhedron + current polyhedron * number of sample points
                     A[i].resize(NUM_K*Num_of_waypoints+NUM_K_LAST+NUM_K_NEXT,18);
                     b[i].resize(NUM_K*Num_of_waypoints+NUM_K_LAST+NUM_K_NEXT,1);
                     v[i].resize(NUM_K*Num_of_waypoints+NUM_K_LAST+NUM_K_NEXT,1);
@@ -149,36 +136,31 @@ void top::TopOptimizer::initialize()
                     s[i].setZero();
                     
                     for (int j=0;j<Num_of_waypoints;j++){
-                        
-                        //! 采样方式
+
+                        //! sampling scheme
                         double _T=j*delta_T[i]/(Num_of_waypoints-1);
                         if (i == 0) {
                             INEQUALITY_A_0(A[0], hPolys[0],hPolys[1], _T, NUM_K,NUM_K_NEXT,j);
                             INEQUALITY_B_0(b[0], hPolys[0],hPolys[1], NUM_K,NUM_K_NEXT,j);
-                            // std::cout<<"A[0]:"<<A[0]<<std::endl;
                         }
                         else if (i == SEG_NUM-1) {
                             INEQUALITY_A_N(A[SEG_NUM-1], hPolys[SEG_NUM-1],hPolys[SEG_NUM-2], _T, NUM_K,NUM_K_LAST,j);
                             INEQUALITY_B_N(b[SEG_NUM-1], hPolys[SEG_NUM-1],hPolys[SEG_NUM-2], NUM_K,NUM_K_LAST,j);
                         }
                         else {
-                            //! 填充矩阵A
+                            //! fill matrix A
                             INEQUALITY_A(A[i], hPolys[i],hPolys[i-1],hPolys[i+1], _T, NUM_K,NUM_K_LAST,NUM_K_NEXT,j);
-                            //std::cout<<"initialize A over"<<std::endl;
                             INEQUALITY_B(b[i], hPolys[i],hPolys[i-1],hPolys[i+1],NUM_K,NUM_K_LAST,NUM_K_NEXT,j);
                         }
-                        // INEQUALITY_A(A[i], hPolys[i],hPolys[i-1],hPolys[i+1], _T, NUM_K,NUM_K_LAST,NUM_K_NEXT,j);
-                        //std::cout<<"initialize A over"<<std::endl;
-                        // INEQUALITY_B(b[i], hPolys[i],hPolys[i-1],hPolys[i+1],NUM_K,NUM_K_LAST,NUM_K_NEXT,j);
                     }
                     
                 }
             }
 
-            //不等式系数A框架的构建,行数为n*NUM_K+NUM_K_LAST+NUM_K_NEXT，列数为18
-            //! 第i个polyhedron 第i-1个polyhedron 第i+1个polyhedron
-            // j = 0: 施加一段的首端点的约束
-            // j = N-1: 施加一段的段尾的约束
+            // Builds the inequality coefficient matrix A; number of rows is n*NUM_K+NUM_K_LAST+NUM_K_NEXT, number of columns is 18
+            //! i-th polyhedron, (i-1)-th polyhedron, (i+1)-th polyhedron
+            // j = 0: apply the constraint at the start point of the segment
+            // j = N-1: apply the constraint at the end of the segment
 void top::TopOptimizer::INEQUALITY_A(Matrixnk_18d& A,const MatrixX4d& hpoly,const MatrixX4d& hpoly_LAST,const MatrixX4d& hpoly_NEXT,double _T,int NUM_K,int NUM_K_LAST,int NUM_K_NEXT,int j){
                 if (j==0 && NUM_K_LAST>0) {
                     for (int m=0; m<NUM_K_LAST; m++) {
@@ -312,7 +294,6 @@ void top::TopOptimizer::update_u(const int i,double* x_ptr,double* u_ptr,double*
         Map<Vector18d> x_i_plus(&x[3*6*(i+1)]);
         // get the row number of s
         size_t row_num = s.rows();
-        // VectorXd min_vector(row_num,1e-4);
         VectorXd _Zero = VectorXd::Zero(row_num);
         // update the slack variable
         s = (-(A[i]*x_i+b[i]+v[i])).cwiseMax(_Zero);
@@ -344,26 +325,13 @@ double top::TopOptimizer::CostFunction(  void *instance,
                 // J = x_i^T*Q*x_i + (rpo/2)*||C_S*x_i-z_i+u_i||^2+(rho/2)*||A_i*x_i+b_i+s_i+v_i||^2
                 fx += x.transpose()*obj.Q[iterator]*x+obj.Rho/2*(obj.C_S_3[iterator]*x-obj.z_i[iterator]+obj.u_i[iterator]).squaredNorm()+obj.Rho/2*(obj.A[iterator]*x+obj.b[iterator]+obj.s[iterator]+obj.v[iterator]).squaredNorm();
 
-                // // J += (rho/2)*||(max{0,||A_vec[iterator][j]*x||^2- v_max_2})^2||^2   +   w[i][j]*(max{0,||A_vec[iterator][j]*x||^2- v_max_2})^2
-                // for (int j = 0; j<obj.Num_of_waypoints_dy; j++) {
-                //     double max_item = std::max(0.0,(obj.A_vec[iterator][j]*x).squaredNorm() - obj. v_max_2);
-                //     fx += obj.Rho/2*std::pow(max_item, 4);
-                //     fx += obj.w[iterator][j]*std::pow(max_item, 2);
-                // }
-
                 // J += (rho/2)*||A_vec*x_i-V_dy+w_dy||^2
                 for (int j = 0; j<num_waypoints; j++) {
                     fx += obj.Rho/2*(obj.A_vec[iterator][j]*x-obj.V_dy[iterator][j]+obj.w_dy[iterator][j]).squaredNorm();
                 }
                 // compute the gradient
                 g = 2*obj.Q[iterator]*x+obj.Rho*obj.C_S_3[iterator].transpose()*(obj.C_S_3[iterator]*x-obj.z_i[iterator]+obj.u_i[iterator])+obj.Rho*obj.A[iterator].transpose()*(obj.A[iterator]*x+obj.b[iterator]+obj.s[iterator]+obj.v[iterator]);
-                // // g += (rho/2)*4*(max{0,||A_vec[iterator][j]*x||^2- v_max_2})^3*(2*A_vec[iterator][j]^T*A_vec[iterator][j]^*x)   +   2*w[i][j]*(max{0,||A_vec[iterator][j]*x||^2- v_max_2})*2*A_vec[iterator][j]^T*A_vec[iterator][j]^*x
-                // for (int j = 0; j<obj.Num_of_waypoints_dy; j++) {
-                //     double max_item = std::max(0.0,(obj.A_vec[iterator][j]*x).squaredNorm() - obj. v_max_2);
-                //     g += 4*obj.Rho*std::pow(max_item, 3)*(obj.A_vec[iterator][j].transpose()*obj.A_vec[iterator][j]*x);
-                //     g += 4*obj.w[iterator][j]*max_item*(obj.A_vec[iterator][j].transpose()*obj.A_vec[iterator][j]*x);
-                // }
-                
+
                 for (int j = 0; j<num_waypoints; j++) {
                     g += obj.Rho*(obj.A_vec[iterator][j].transpose()*(obj.A_vec[iterator][j]*x-obj.V_dy[iterator][j]+obj.w_dy[iterator][j]));
                 }
@@ -387,11 +355,7 @@ void top::TopOptimizer::polyTraj2ROSMsg(top::PolyTrajSer &poly_msg)
                 poly_msg.num_segment = piece_num;
 
                 poly_msg.start_yaw = 0;
-                // // 计算初始的yaw角
-                // Eigen::Vector3d start_pos = route[0];
-                // Eigen::Vector3d end_pos = route[1];
-                // double yaw = atan2(end_pos(1) - start_pos(1), end_pos(0) - start_pos(0));
-                
+
                 poly_msg.final_yaw = 0;
                 poly_msg.time.resize(piece_num);
                 poly_msg.coef_x.resize(6 * piece_num);
@@ -461,7 +425,7 @@ void top::TopOptimizer::update_x_first(double* x,double* u,double* z,const int& 
                 Matrix18d Q = Matrix18d::Zero();
                 Matrix<double, 15, 18>C_S = Matrix<double, 15, 18>::Zero();
                 Matrix<double, 9, 18>C_T = Matrix<double, 9, 18>::Zero();
-                // 对角分块矩阵
+                // block-diagonal matrix
                 Q.block<6,6>(0,0) = Q0;
                 Q.block<6,6>(6,6) = Q0;
                 Q.block<6,6>(12,12) = Q0;
@@ -481,7 +445,6 @@ void top::TopOptimizer::update_x_first(double* x,double* u,double* z,const int& 
                 b[0].resize(NUM_K*Num_of_waypoints+NUM_K_NEXT,1);
                 v[0].resize(NUM_K*Num_of_waypoints+NUM_K_NEXT,1);
                 s[0].resize(NUM_K*Num_of_waypoints+NUM_K_NEXT,1);
-                //std::cout<<"initialize A and b begin"<<std::endl;
 
                 //if cnt=0,then v[0]=0,s[0]=0
                 if (cnt==0){
@@ -494,12 +457,10 @@ void top::TopOptimizer::update_x_first(double* x,double* u,double* z,const int& 
                     double _T=j*deltaT_i/(Num_of_waypoints-1);
                     
                     INEQUALITY_A_0(A[0], hPolys[0],hPolys[1], _T, NUM_K,NUM_K_NEXT,j);
-                    //std::cout<<"initialize A over"<<std::endl;
                     INEQUALITY_B_0(b[0], hPolys[0],hPolys[1], NUM_K,NUM_K_NEXT,j);
 
                 }
 
-                //std::cout<<"initialize A and b over"<<std::endl;
                 // get the current local variable value
                 Map<Vector18d> _c(&x[0]);
                 // get the current dual variable value
@@ -513,11 +474,8 @@ void top::TopOptimizer::update_x_first(double* x,double* u,double* z,const int& 
                 Print_f("s_i_0:",s_i.transpose());
                 // now construct linear system
                 Matrix<double,Dynamic,Dynamic> m;
-                //SparseMatrix<double> _m;
                 m.resize(3*(NLOCAL+NBEGIN_END),3*(NLOCAL+NBEGIN_END));
-                //_m.resize(3*(NLOCAL+NBEGIN_END)+row_num,3*(NLOCAL+NBEGIN_END)+row_num);
                 m.setZero();
-                //Matrix<double,3*(NLOCAL+NBEGIN_END),3*(NLOCAL+NBEGIN_END)> M=Matrix<double,3*(NLOCAL+NBEGIN_END),3*(NLOCAL+NBEGIN_END)>::Zero();
                 m.block<18,18>(0,0) = 2*Q + Rho*C_S.transpose()*C_S+Rho*A[0].transpose()*A[0];
                 m.block<18,9>(0,18) = C_T.transpose();
                 m.block<9,18>(18,0) = C_T;
@@ -530,22 +488,10 @@ void top::TopOptimizer::update_x_first(double* x,double* u,double* z,const int& 
                 _b.resize(3*(NLOCAL+NBEGIN_END),1);
                 _b.block<18,1>(0,0) = Rho*C_S.transpose()*(z_i-u_i)+Rho*A[0].transpose()*(-b[0]-s_i-v_i);
                 _b.block<9,1>(18,0) = start;
-                //_b.block(27,0,row_num,1) = b[0]-s_i;
                 // now get the close form solution
                 Matrix<double,Dynamic,1> xy_star;
                 xy_star.resize(3*(NLOCAL+NBEGIN_END),1);
                 xy_star = m.inverse()*_b;
-                // 使用稀疏LU分解求解
-                // SimplicialLDLT<SparseMatrix<double>> solver;
-                // _m=m.sparseView();
-                // VectorXd xy_star = solver.compute(_m).solve(_b);
-                // Print_f("xy_star:",xy_star.transpose());
-                // Print_f("_b:",_b.transpose());
-                // Print_f("m:",m);
-                // // Print_f("m.inverse:",m.inverse());
-                // // Print_f("m*m.inverse:",m*m.inverse());
-                // Print_f("s_i:",s[0].transpose());
-                // Print_f("b[0]:",b[0].transpose());
                 // set the value back to x
                 Print_f("m:",m);
                 Print_f("b:",_b);
@@ -553,22 +499,6 @@ void top::TopOptimizer::update_x_first(double* x,double* u,double* z,const int& 
                 _c = xy_star.block<18,1>(0,0);
                 VectorXd x_0 = _c;
                 Print_t("first x[0]:",_c.transpose());
-                // std::cout << "Before first x[0]:" << _c.transpose() << std::endl;
-                // //梯度投影法，||A_vec*x_i||^2<=v_max^2
-                //     Vec_2_waypoints[0].clear();
-                //     for (int j = 0; j<Num_of_waypoints; j++) {
-                //         double v_waypoint = (A_vec[0][j]*_c).squaredNorm();
-                //         if (v_waypoint > v_max_2) {
-                //             Vec_2_waypoints[0].push_back(v_waypoint);
-                //         }
-                //     }
-                //     if (Vec_2_waypoints[0].size() > 0) {
-                //         std::cout<<"Vec_2_waypoints[0]:";
-                //         std::for_each(Vec_2_waypoints[0].begin(), Vec_2_waypoints[0].end(), [](double v){std::cout << v << " ";});
-                //         double vec_2_waypoint_max = *std::max_element(Vec_2_waypoints[0].begin(), Vec_2_waypoints[0].end());
-                //         _c = sqrt(v_max_2/vec_2_waypoint_max)*_c;
-                //         std::cout << "After first x[0]:" << _c.transpose() << std::endl;
-                //     }
 
                 m_cost_value[0] = CostFunction(x_0,0);
             }
@@ -582,7 +512,7 @@ void top::TopOptimizer::update_x_last(double* x,double* u,double* z,const int& n
                 Matrix18d Q = Matrix18d::Zero();
                 Matrix<double, 15, 18>C_S = Matrix<double, 15, 18>::Zero();
                 Matrix<double, 9, 18>C_T = Matrix<double, 9, 18>::Zero();
-                // 对角分块矩阵
+                // block-diagonal matrix
                 Q.block<6,6>(0,0) = Q0;
                 Q.block<6,6>(6,6) = Q0;
                 Q.block<6,6>(12,12) = Q0;
@@ -633,7 +563,6 @@ void top::TopOptimizer::update_x_last(double* x,double* u,double* z,const int& n
                 Matrix<double,Dynamic,Dynamic> m;
                 SparseMatrix<double> _m;
                 m.resize(3*(NLOCAL+NBEGIN_END),3*(NLOCAL+NBEGIN_END));
-                //_m.resize(3*(NLOCAL+NBEGIN_END)+row_num,3*(NLOCAL+NBEGIN_END)+row_num);
                 m.setZero();
                 m.block<18,18>(0,0) = 2*Q + Rho*C_S.transpose()*C_S+Rho*A[n-1].transpose()*A[n-1];
                 m.block<18,9>(0,18) = C_T.transpose();
@@ -645,35 +574,15 @@ void top::TopOptimizer::update_x_last(double* x,double* u,double* z,const int& n
                 _b.resize(3*(NLOCAL+NBEGIN_END),1);
                 _b.block<18,1>(0,0) = Rho*C_S.transpose()*(z_i-u_i)+Rho*A[n-1].transpose()*(-b[n-1]-s_i-v_i);
                 _b.block<9,1>(18,0) = goal;
-                // _b.block(27,0,row_num,1) = b[n-1]-s_i;
                 // now get the close form solution
                 Matrix<double,Dynamic,1> xy_star ;
                 xy_star.resize(3*(NLOCAL+NBEGIN_END),1);
                 xy_star = m.inverse()*_b;
-                // 使用稀疏LU分解求解
-                // SimplicialLDLT<SparseMatrix<double>> solver;
-                // _m=m.sparseView();
-                // VectorXd xy_star = solver.compute(_m).solve(_b);
 
                 // set the value back to x
                 _c = xy_star.block<18,1>(0,0);
                 VectorXd x_n = _c;
                 Print_f("x[n-1]:",_c.transpose());
-                // // 梯度投影法，||A_vec*x_i||^2<=v_max^2
-
-                // for (int j = 0; j<Num_of_waypoints; j++) {
-                //     double v_waypoint = (A_vec[n-1][j]*_c).squaredNorm();
-                //     if (v_waypoint > v_max_2) {
-                //         Vec_2_waypoints[n-1].push_back(v_waypoint);
-                //     }
-                // }
-                // if(Vec_2_waypoints[n-1].size() > 0){
-                //     std::cout<<"Vec_2_waypoints[n-1]:";
-                //     std::for_each(Vec_2_waypoints[n-1].begin(), Vec_2_waypoints[n-1].end(), [](double v){std::cout<<v<<" ";});
-                //     double vec_2_waypoint_max = *std::max_element(Vec_2_waypoints[n-1].begin(), Vec_2_waypoints[n-1].end());
-                //     _c = sqrt(v_max_2/vec_2_waypoint_max)*_c;
-                //     Vec_2_waypoints[n-1].clear();
-                // }
 
                 m_cost_value[n-1] = CostFunction(x_n,n-1);
                 
@@ -712,5 +621,3 @@ void top::TopOptimizer::update_u_end(double* x,double* u,double* z,int n){
                 // update the dual variable
                 u_i += C_S*x_i - z_i;
             }
-
-//             }

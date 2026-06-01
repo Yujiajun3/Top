@@ -7,37 +7,37 @@
 
 int main(int argc, char** argv)
 {
-    // 初始化ROS节点
+    // initialize the ROS node
     ros::init(argc, argv, "pcl_publisher");
     ros::NodeHandle nh;
 
-    // 获取文件路径参数
+    // get the file-path parameter
     std::string pcl_file;
-    nh.param<std::string>("pcl_file_path", pcl_file, "/path/to/your/folder/a.pcl");  // 默认路径
+    nh.param<std::string>("pcl_file_path", pcl_file, "/path/to/your/folder/a.pcl");  // default path
 
-    // 创建一个ROS发布者，发布类型为PointCloud2
+    // create a PointCloud2 publisher
     ros::Publisher pcl_pub = nh.advertise<sensor_msgs::PointCloud2>("cloud_topic", 1);
 
-    // 创建一个点云对象
+    // create a point-cloud object
     pcl::PointCloud<pcl::PointXYZ>::Ptr cloud(new pcl::PointCloud<pcl::PointXYZ>);
 
-    // 加载PCL文件
+    // load the PCD file
     if (pcl::io::loadPCDFile<pcl::PointXYZ>(pcl_file, *cloud) == -1) {
         ROS_ERROR("Couldn't read file %s", pcl_file.c_str());
         return -1;
     }
     ROS_INFO("Loaded point cloud with %zu data points", cloud->points.size());
 
-    // 创建一个 ROS message 用于发布点云数据
+    // build a ROS message to publish the cloud
     sensor_msgs::PointCloud2 output;
     
-    // 将 PCL 格式转换为 ROS 格式
+    // convert PCL format to ROS format
     pcl::toROSMsg(*cloud, output);
     output.header.stamp = ros::Time::now();
-    output.header.frame_id = "odom";  // 可以根据实际情况修改为你的坐标系
+    output.header.frame_id = "odom";  // change to your frame as needed
 
-    // 发布点云数据
-    ros::Rate loop_rate(1);  // 1 Hz 发布频率
+    // publish the cloud
+    ros::Rate loop_rate(1);  // 1 Hz publish rate
     while (ros::ok()) {
         pcl_pub.publish(output);
         ros::spinOnce();

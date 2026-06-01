@@ -219,7 +219,7 @@ bool setup(
     double smoothEps = smoothingFactor;
 
     getShortestPath(headPVA.col(0), tailPVA.col(0),
-                    vPolytopes, smoothEps, shortPath);//shortPath就是我们要的路径
+                    vPolytopes, smoothEps, shortPath); // shortPath is the resulting path
     //std::cout<<"shortPath:"<<shortPath.size()<<std::endl;
 
 

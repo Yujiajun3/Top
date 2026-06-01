@@ -31,7 +31,7 @@ constexpr auto D_item = (1.0f * factorial(i) / factorial(i-k));
         {0  ,   0   ,   0   ,   36  ,   72*_T   ,   120*_T*_T}, \
         {0  ,   0   ,   0   ,   72*_T ,192*_T*_T   ,   360*_T*_T*_T}, \
         {0  ,   0   ,   0   ,   120*_T*_T    ,    360*_T*_T*_T   ,    720*_T*_T*_T*_T}}
-//对MINIMUM_SNAP求导
+// derivative of the minimum-snap cost
 #define MINIMUM_JERK_DERIVATIVE(_T) \
     { \
         {0  ,   0   ,   0   ,   0   ,   0   ,   0}, \

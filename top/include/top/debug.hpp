@@ -12,17 +12,17 @@ namespace backward {
 
 #include <csignal>
 
-    extern std::ofstream os;  // 声明全局输出流
+    extern std::ofstream os;  // global output stream
 
-    // 辅助函数：打印单个参数
+    // helper: print a single argument
     template <typename T>
     void print_helper_impl(std::ofstream& os, const T& arg) {
-        os << arg;  // 输出到文件
+        os << arg;  // write to file
     }
 
     template<typename... T>
     void Print_split(const T&... str) {
-        (print_helper_impl(os, str), ...);  // 输出到文件
+        (print_helper_impl(os, str), ...);  // write to file
         os << std::endl;
     }
     #define Print_t(...)
@@ -65,7 +65,7 @@ namespace backward {
     template <typename T>
     void print_impl_vec(std::ofstream& os, const T& arg, const char seq) {
         for (const auto& item : arg) {
-            print_impl(os, item, seq);  // 递归处理嵌套容器
+            print_impl(os, item, seq);  // recurse into nested containers
         }
     }
 
@@ -75,11 +75,11 @@ namespace backward {
         os << std::endl;
     }
 
-    // // 递归打印实现
+    //
     // template<typename T>
     // void print_impl(std::ostream& os, const std::enable_if_t<is_iterable_v<T>, T>& arg, const char seq) {
     //     for (const auto& item : arg) {
-    //         print_impl(os, item, seq);  // 递归处理嵌套容器
+    //         print_impl(os, item, seq);  // recurse into nested containers
     //     }
     // }
 
@@ -87,10 +87,10 @@ namespace backward {
     // void print_impl(std::ostream& os, const T& arg, const char seq) {
     //     if constexpr (is_iterable_v<T>(arg)) {
     //         for (const auto& item : arg) {
-    //             print_impl(os, item, seq);  // 递归处理嵌套容器
+    //             print_impl(os, item, seq);  // recurse into nested containers
     //         }
     //     } else {
-    //         os << arg << seq;  // 非可迭代类型直接输出
+    //         os << arg << seq;  // output non-iterable types directly
     //     }
     // }
 
@@ -155,7 +155,7 @@ namespace backward {
 #endif
 
 #else
-    // 在非调试模式下，宏为空
+    // in non-debug builds these macros are empty
     #define Print_t(...)
     #define Print_f(...)
 

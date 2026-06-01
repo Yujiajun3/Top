@@ -178,7 +178,7 @@ public:
             std::tm tm = *std::localtime(&now_time_t);
 
             std::ostringstream oss;
-            oss << std::put_time(&tm, "%Y-%m-%d-%H-%M-%S");  // 年-月-日 时-分-秒
+            oss << std::put_time(&tm, "%Y-%m-%d-%H-%M-%S");
 
             return oss.str();
         };
@@ -235,7 +235,7 @@ public:
             visualizer.visualize(traj1,waypoints1,route,0);
             std::vector<Eigen::MatrixX4d> hPolys;
             std::vector<Eigen::Vector3d> pc;
-            std::vector<Eigen::Vector3d> bs;//未删减过的waypoints
+            std::vector<Eigen::Vector3d> bs; // un-pruned waypoints
             spdlog::info("──── planning request: {} RRT waypoints ────", route.size());
             bs.push_back(route.front());
             voxelMap.getSurf(pc);
@@ -249,7 +249,7 @@ public:
                                  3.0,
                                  hPolys);
             sfc_gen::shortCut(hPolys);
-            // 把相邻hpoly重叠区域的中点加入bs，当做路点的初始值
+            // add the midpoint of each adjacent-polytope overlap region to bs as initial waypoints
             sfc_gen::addMidPoint(hPolys,bs);
             bs.push_back(route.back());
 

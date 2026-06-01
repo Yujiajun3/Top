@@ -251,7 +251,7 @@ public:
         plt::plot(primal_cnt,primal_r,{{"label", type}});
         plt::legend();
 
-        // 在图中添加文本标注
+        // add a text annotation to the figure
         for (size_t i = 0 , n = primal_r.size(); i < n; ++i) {
                     std::ostringstream oss;
                     oss << std::fixed << std::setprecision(2) << primal_r[i];

@@ -224,7 +224,7 @@ namespace sfc_gen
         }
         // std::cout << "hpolys size: " << hpolys.size() << std::endl;
         // std::cout << "bs size: " << bs.size() << std::endl;
-        // //把bs坐标全部打印出来
+        
         //     for (int i = 0; i < bs.size(); i++)
         //     {
         //         std::cout << "bs[" << i << "]: " << bs[i].transpose() << std::endl;
@@ -271,7 +271,7 @@ namespace sfc_gen
                 }
             }
         }
-        // //输出idices
+        
         // for (int i = 0; i < idices.size(); i++)
         // {
         //     std::cout << "idices[" << i << "]: " << idices[i] << std::endl;
@@ -285,23 +285,23 @@ namespace sfc_gen
         
     }
 
-    //把相邻凸包的交集中间点加入到bs中
+    // add the midpoint of adjacent convex-hull intersections to bs
     inline void addMidPoint(std::vector<Eigen::MatrixX4d> &hpolys,
                             std::vector<Eigen::Vector3d> &bs)
     {
        
-        //把相邻凸包的交集中间点加入到bs中
+        // add the midpoint of adjacent convex-hull intersections to bs
         for (int i = 0; i < hpolys.size() - 1; i++)
         {
             Eigen::MatrixX4d h1 = hpolys[i];
             Eigen::MatrixX4d h2 = hpolys[i + 1];
-            //h为h1和h2的交集
+            // h is the intersection of h1 and h2
             Eigen::MatrixX4d h;
             h.resize(h1.rows() + h2.rows(), 4);
             h << h1, h2;
             Eigen::Matrix<double, 3, -1, Eigen::ColMajor> vPoly;
             geo_utils::enumerateVs(h, vPoly);
-            //求vpoly中所有点的平均值
+            // average of all points in vpoly
             Eigen::Vector3d midPoint = vPoly.rowwise().mean();
             bs.push_back(midPoint);
 

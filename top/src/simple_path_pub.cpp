@@ -9,18 +9,18 @@
 class PathPublisher {
 public:
     PathPublisher() {
-        // 初始化 ROS 节点句柄和发布器
+        // init node handle and publisher
         pub_ = nh_.advertise<nav_msgs::Path>("/path_topic", 10);
 
-        // 从文件读取路点
+        // read waypoints from file
         readWaypoints("/home/yjj/TOP_ws/src/ADMM_minco/gcopter/src/path.txt");
 
-        // 创建并填充 Path 消息
-        path_.header.frame_id = "odom"; // 假设使用的是 "odom" 坐标系
+        // build and fill the Path message
+        path_.header.frame_id = "odom"; // assume the odom frame
         createPathMessage();
 
-        // 开始发布路径
-        ros::Rate rate(1); // 10Hz 发布频率
+        // start publishing the path
+        ros::Rate rate(1); // publish rate
         while (ros::ok()) {
             pub_.publish(path_);
             ros::spinOnce();
@@ -43,7 +43,7 @@ private:
 
         std::string line;
         while (std::getline(file, line)) {
-            // 查找冒号后面的部分（即数字部分）
+            // take the part after the colon (the numbers)
             size_t pos = line.find(":");
             if (pos != std::string::npos) {
                 std::string data = line.substr(pos + 1);
@@ -64,7 +64,7 @@ private:
             pose.pose.position.x = waypoints_[i][0];
             pose.pose.position.y = waypoints_[i][1];
             pose.pose.position.z = waypoints_[i][2];
-            pose.pose.orientation.w = 1.0;  // 无旋转，假设是 2D 路径
+            pose.pose.orientation.w = 1.0;  // no rotation (2D path)
 
             path_.poses.push_back(pose);
         }

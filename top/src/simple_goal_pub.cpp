@@ -16,7 +16,7 @@ int main(int argc, char** argv) {
     while (ros::ok()) {
         geometry_msgs::PoseStamped goal;
 
-        // 设置第一个目标点
+        // set the first goal
         goal.header.stamp = ros::Time::now();
         goal.header.frame_id = "map";
         goal.pose.position.x = 119.036;
@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
         ros::spinOnce();
         loop_rate.sleep();
 
-        // 设置第二个目标点
+        // set the second goal
         goal.header.stamp = ros::Time::now();
         goal.header.frame_id = "map";
         goal.pose.position.x = -119.542;
