@@ -1,33 +1,76 @@
 <?xml version="1.0" encoding="utf-8"?>
 <launch>
 
-   <node name="rviz" pkg="rviz" type="rviz" output="screen"
-    args="-d $(find top)/config/global_planning_for_test_split.rviz"> 
-  </node>
+  <!-- ============================================================
+       Combined entry point: front-end path finder + TOP back-end +
+       map generator + rviz, all started by:
+         roslaunch top global_planning.launch
+
+       The map geometry is defined ONCE here and shared by mockamap
+       (which generates the map) and the path_finder occ_map (which
+       rasterizes it for collision checks), so the two can never drift
+       out of sync and goals can't fall outside the map bounds.
+
+       mockamap centers the map at the origin, so X,Y span
+       [-size/2, +size/2] and Z spans [0, size_z]; the occ_map origin
+       below is derived from that. The map extents (x/y/z_length) are
+       in metres.
+       ============================================================ -->
+  <arg name="map_size_x" default="200" />
+  <arg name="map_size_y" default="200" />
+  <arg name="map_size_z" default="5" />
+
+  <!-- derived occ_map origin: map is centred in X/Y and rests on z=0 -->
+  <arg name="map_origin_x" value="$(eval -0.5 * float(arg('map_size_x')))" />
+  <arg name="map_origin_y" value="$(eval -0.5 * float(arg('map_size_y')))" />
+  <arg name="map_origin_z" value="0.0" />
+
+  <!-- independent discretizations: mockamap's generation resolution vs. the
+       occ_map collision grid (finer) and its inflation radius -->
+  <arg name="map_resolution" default="0.25" />
+  <arg name="occ_resolution" default="0.15" />
+  <arg name="inflate_radius" default="0.2" />
+
+  <arg name="rviz" default="true" />
+
+  <group if="$(arg rviz)">
+    <node name="rviz" pkg="rviz" type="rviz" output="screen"
+      args="-d $(find top)/config/global_planning_for_test_split.rviz">
+    </node>
+  </group>
 
   <node pkg="mockamap" type="mockamap_node" name="mockamap_node" output="screen">
-  <param name="seed" type="int" value="1024"/>
-  <param name="update_freq" type="double" value="1.0"/>
-  <param name="resolution" type="double" value="0.25"/>
-  <param name="x_length" type="int" value="200"/>
-  <param name="y_length" type="int" value="200"/>
-  <param name="z_length" type="int" value="5"/>
-  <param name="type" type="int" value="1"/>
-  <param name="complexity"    type="double" value="0.025"/>
-  <param name="fill"          type="double" value="0.2"/>
-  <param name="fractal"       type="int"    value="1"/>
-  <param name="attenuation"   type="double" value="0.1"/>
-  <remap from="/mock_map" to="/voxel_map"/>
+    <param name="seed" type="int" value="1024"/>
+    <param name="update_freq" type="double" value="1.0"/>
+    <param name="resolution" type="double" value="$(arg map_resolution)"/>
+    <param name="x_length" type="int" value="$(arg map_size_x)"/>
+    <param name="y_length" type="int" value="$(arg map_size_y)"/>
+    <param name="z_length" type="int" value="$(arg map_size_z)"/>
+    <param name="type" type="int" value="1"/>
+    <param name="complexity"    type="double" value="0.025"/>
+    <param name="fill"          type="double" value="0.2"/>
+    <param name="fractal"       type="int"    value="1"/>
+    <param name="attenuation"   type="double" value="0.1"/>
+    <remap from="/mock_map" to="/voxel_map"/>
   </node>
-  
+
   <node pkg="top" type="global_planning" name="global_planning_node" output="screen">
-  <!-- matplotlib is only loaded when PlotConvergence is enabled in the yaml below.
-       To use it, set PlotConvergence: true and install a GUI backend: sudo apt install python3-tk -->
-  <rosparam file="$(find top)/config/global_planning.yaml" command="load" />
-    <!-- <remap from="/path_topic" to="/path_finder_node/rrt_star_final_path"/> -->
+    <!-- matplotlib is only loaded when PlotConvergence is enabled in the yaml below.
+         To use it, set PlotConvergence: true and install a GUI backend: sudo apt install python3-tk -->
+    <rosparam file="$(find top)/config/global_planning.yaml" command="load" />
     <param name="logPath"     value="$(find top)/benchmark/"/>
   </node>
 
-
+  <!-- front-end path finder, fed the same map geometry defined above -->
+  <include file="$(find path_finder)/launch/test_planners.launch">
+    <arg name="map_origin_x"   value="$(arg map_origin_x)" />
+    <arg name="map_origin_y"   value="$(arg map_origin_y)" />
+    <arg name="map_origin_z"   value="$(arg map_origin_z)" />
+    <arg name="map_size_x"     value="$(arg map_size_x)" />
+    <arg name="map_size_y"     value="$(arg map_size_y)" />
+    <arg name="map_size_z"     value="$(arg map_size_z)" />
+    <arg name="resolution"     value="$(arg occ_resolution)" />
+    <arg name="inflate_radius" value="$(arg inflate_radius)" />
+  </include>
 
 </launch>

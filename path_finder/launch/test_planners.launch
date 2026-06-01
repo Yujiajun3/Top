@@ -2,22 +2,29 @@
 <launch>
 
   <!-- Front-end path finder. The map is NOT loaded here: it comes from the
-       mockamap in the TOP launch (publishes /voxel_map). Run that first:
-         roslaunch top global_planning.launch
-       then this launch, then send start/goal:
+       mockamap that publishes /voxel_map.
+
+       Normally you do NOT launch this directly -- top/global_planning.launch
+       starts the map, the TOP back-end and this finder together and feeds it the
+       shared map geometry. Launch it standalone only to run the front-end alone
+       (against an already-running /voxel_map).
+
+       Send start/goal once it is up:
          start: /initialpose          (rviz "2D Pose Estimate" or rostopic pub)
          goal : /move_base_simple/goal (rviz Nav Goal or rostopic pub) -> plans -->
 
-  <!-- occ_map geometry, kept consistent with the TOP mockamap
-       (resolution 0.25, 200x200x5 cells -> 50x50x1.25 m, centred at origin) -->
-  <arg name="map_origin_x"   value="-100.0" />
-  <arg name="map_origin_y"   value="-100.0" />
-  <arg name="map_origin_z"   value="0.0" />
-  <arg name="map_size_x"     value="200.0" />
-  <arg name="map_size_y"     value="200.0" />
-  <arg name="map_size_z"     value="5.0" />
-  <arg name="resolution"     value="0.15" />
-  <arg name="inflate_radius" value="0.2" />
+  <!-- occ_map geometry. Defaults match the TOP mockamap (a 200x200x5 m map
+       centred at the origin: X,Y in [-100,100], Z in [0,5]). These are 'default'
+       (not 'value') so the combined top/global_planning.launch can override them
+       from its single shared map definition. -->
+  <arg name="map_origin_x"   default="-100.0" />
+  <arg name="map_origin_y"   default="-100.0" />
+  <arg name="map_origin_z"   default="0.0" />
+  <arg name="map_size_x"     default="200.0" />
+  <arg name="map_size_y"     default="200.0" />
+  <arg name="map_size_z"     default="5.0" />
+  <arg name="resolution"     default="0.15" />
+  <arg name="inflate_radius" default="0.2" />
 
   <arg name="start_x" value="0.5" />
   <arg name="start_y" value="0.5" />
@@ -37,7 +44,7 @@
 
   <!-- false: start via /initialpose, goal via /move_base_simple/goal (plans).
        true : start AND goal both via /move_base_simple/goal, alternating. -->
-  <arg name="pair_start_goal" default="false" />
+  <arg name="pair_start_goal" default="true" />
 
   <node pkg="path_finder" type="path_finder" name="path_finder_node" output="screen">
     <remap from="/start"        to="/ekf/odometry"/>
