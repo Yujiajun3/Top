@@ -77,10 +77,9 @@ roscore &                                   # main.py is a ROS node
 ./.venv/bin/python scripts/main.py
 ```
 
-### Verified on this machine (no GPU)
-Everything except the GPU step is confirmed working: all scripts compile, the
-venv imports numpy/matplotlib(Qt5Agg), and `rospy` + `top.msg.PolyTraj` import
-in the venv. `main.py` runs up to `import cupy`, which fails here with
-`ImportError: libcuda.so.1: cannot open shared object file` — i.e. only the
-absent GPU driver blocks it. On a GPU machine the setup above runs as-is.
-(The earlier `from gcopter.msg import PolyTraj` was fixed to `from top.msg ...`.)
+### Verified
+Confirmed end-to-end on an NVIDIA RTX 4070 (driver 580.159.03, CUDA 12.x):
+`main.py` builds the demo route, runs the ADMM optimization on the GPU, and
+publishes the trajectory on `/trajectory` (`top/PolyTraj`). Without a GPU driver
+it stops at `import cupy` (`ImportError: libcuda.so.1`) — that is the only hard
+requirement; everything else is self-contained in the venv.
