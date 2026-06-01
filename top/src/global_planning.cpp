@@ -75,6 +75,8 @@ struct Config
 
     double debugTime;
 
+    bool plotConvergence = false;
+
     Config(const ros::NodeHandle &nh_priv)
     {
         nh_priv.getParam("MapTopic", mapTopic);
@@ -108,6 +110,7 @@ struct Config
         nh_priv.getParam("z_goal",z_goal);
         nh_priv.getParam("DebugTime",debugTime);
         nh_priv.getParam("logPath", logPath);
+        nh_priv.getParam("PlotConvergence", plotConvergence);
     }
 };
 
@@ -326,6 +329,7 @@ public:
                     visualizer.visualize(traj, route);
 
                     top::TopOptimizer optimizer(shortPathVec,hPolys,config.debug,config.rho,config.debugTime);
+                    optimizer.setPlotConvergence(config.plotConvergence);
                     optimizer.run_new();
 
                 }

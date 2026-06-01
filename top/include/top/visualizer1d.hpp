@@ -133,8 +133,40 @@ public:
         for(int i=0;i<_type.size();++i){
             pubs.push_back(nh.advertise<std_msgs::Float64>("/visualizer1d/"+_type[i], 1000));
         }
+        // NOTE: no matplotlib (plt::) call here on purpose, so matplotlib is only
+        // loaded when convergence plotting is explicitly requested.
+    }
+
+    // Plot the ADMM convergence curves (primal/dual residual on a log scale and
+    // the cost) in an interactive matplotlib window. Only called when the
+    // PlotConvergence option is enabled.
+    void plotConvergence(const std::vector<double>& primal,
+                         const std::vector<double>& dual,
+                         const std::vector<double>& cost) {
+        std::vector<int> iters(cost.size());
+        std::iota(iters.begin(), iters.end(), 0);
+
         plt::figure();
-        plt::figure_size(2560, 1280);
+        plt::figure_size(1280, 960);
+
+        plt::subplot(2, 1, 1);
+        plt::semilogy(iters, primal, {{"label", "primal residual"}});
+        plt::semilogy(iters, dual,   {{"label", "dual residual"}});
+        plt::title("ADMM residual convergence");
+        plt::xlabel("iteration");
+        plt::ylabel("residual (log)");
+        plt::legend();
+        plt::grid(true);
+
+        plt::subplot(2, 1, 2);
+        plt::plot(iters, cost, {{"label", "cost"}});
+        plt::title("cost convergence");
+        plt::xlabel("iteration");
+        plt::ylabel("cost");
+        plt::legend();
+        plt::grid(true);
+
+        plt::show();
     }
 
     void pack(double* x,int n,const std::vector<double>& deltaT){

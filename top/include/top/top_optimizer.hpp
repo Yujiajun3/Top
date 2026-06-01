@@ -313,6 +313,9 @@ namespace top
             Visualizer1D visualizer;
             Visualizer3D visualizer3d;
 
+            // When true, plot ADMM residual/cost convergence curves after solving.
+            bool plot_convergence_ = false;
+
             bool DEBUG_FLAG_;
             std::ostream& os1 = std::cout;
 
@@ -348,7 +351,10 @@ namespace top
             };
             
             TopOptimizer() = delete;
-            
+
+            // Enable/disable plotting the convergence curves after run_new().
+            void setPlotConvergence(bool enable) { plot_convergence_ = enable; }
+
             void initialize();
 
             void print_state(int i){
@@ -463,6 +469,9 @@ namespace top
                             spdlog::info("TopOptimizer converged in {} iters, {} ms", _iter, duration.count());
                         spdlog::info("  cost = {:.4f} | primal_res = {:.3e} | dual_res = {:.3e}",
                                      cost_per_iter.back(), r_p_, r_d_);
+
+                        if (plot_convergence_)
+                            visualizer.plotConvergence(primal_residual, dual_residual, cost_per_iter);
 
                         break;
                     }

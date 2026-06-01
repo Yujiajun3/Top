@@ -21,8 +21,8 @@
   </node>
   
   <node pkg="top" type="global_planning" name="global_planning_node" output="screen">
-  <!-- 本机未安装 tkinter，matplotlib 默认 TkAgg 后端会导入失败导致节点崩溃；强制无 GUI 的 Agg 后端 -->
-  <env name="MPLBACKEND" value="Agg"/>
+  <!-- matplotlib is only loaded when PlotConvergence is enabled in the yaml below.
+       To use it, set PlotConvergence: true and install a GUI backend: sudo apt install python3-tk -->
   <rosparam file="$(find top)/config/global_planning.yaml" command="load" />
     <!-- <remap from="/path_topic" to="/path_finder_node/rrt_star_final_path"/> -->
     <param name="logPath"     value="$(find top)/benchmark/"/>
