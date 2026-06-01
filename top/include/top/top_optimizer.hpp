@@ -676,16 +676,11 @@ namespace top
 
             }
 
-            void run(bool debug_test,const int total_iter = 20000, const int step = 100, const int endStep = 10, const double FastStep = 0.1,bool debug_lbfgs = 1);
-            // void run_new(size_t maximum_step = 10000);
-            // void run(size_t maximum_step = 10000);
 
             void run_new(size_t maximum_step = 10000){
                 // timer
                 auto start = std::chrono::high_resolution_clock::now();
 
-                bool debug_test = true;
-                
                 for(;;_iter++){
 
                     Print_t("Iteration: ", _iter);
@@ -718,10 +713,8 @@ namespace top
 
                     r_p_ = std::accumulate(primal_residual_vec.begin(), primal_residual_vec.end()-1, 0.0);
                     r_d_ = std::accumulate(dual_residual_vec.begin(), dual_residual_vec.end()-1, 0.0);
-                    if (debug_test){
-                        primal_residual.push_back(r_p_);
-                        dual_residual.push_back(r_d_);
-                    }
+                    primal_residual.push_back(r_p_);
+                    dual_residual.push_back(r_d_);
                     
                     // Print_split("*************************",_iter,"*************************");
                     // for (size_t i = 0; i < primal_residual_vec.size(); ++i) {
@@ -764,14 +757,12 @@ namespace top
                     cost_ = std::accumulate(m_cost_value.begin(), m_cost_value.end(), 0.0);
                     cost_per_iter.push_back(cost_);
 
-                    // Boyd ADMM rhos update
-                    if(debug_test){
-                        if(r_p_ > 10* r_d_){
-                            Rho *= 1.1;
-                        }
-                        else if(r_d_ > 10 * r_p_){
-                            Rho /= 1.1;
-                        }
+                    // Boyd ADMM adaptive rho update
+                    if(r_p_ > 10* r_d_){
+                        Rho *= 1.1;
+                    }
+                    else if(r_d_ > 10 * r_p_){
+                        Rho /= 1.1;
                     }
                     Rho=std::min(Rho,1e20);
                     Rho=std::max(Rho,1e-20); 
@@ -799,106 +790,6 @@ namespace top
                     }
                 }
             }
-            void run(size_t maximum_step = 10000){
-
-                // timer
-                auto start = std::chrono::high_resolution_clock::now();
-
-                bool debug_test = true;
-                for(;;_iter++){
-                    
-                    Print_t("Iteration: ", iter_);
-                    // update x
-                    update_for((size_t)0, SEG_NUM, [&](size_t i){
-                        update_x(i,x.data(),u.data(),z.data(),SEG_NUM,_iter);
-                    });
-
-                    // update V-dynamic
-                    update_for((size_t)0, SEG_NUM, [&](size_t i){
-                        update_V_dy(i,x.data(),V_dy[i]);
-                    });
-
-                    // update z
-                    update_for((size_t)0, SEG_NUM+1, [&](size_t i){
-                        update_z(i,x.data(),z.data(),debug_test);
-                    });
-
-                    // update residual
-                    // update_for((size_t)0, SEG_NUM, [&](size_t i){
-                    //     update_residual(i,x.data(),z.data());
-                    // });
-
-                    r_p_ = std::accumulate(primal_residual_vec.begin(), primal_residual_vec.end()-1, 0.0);
-                    r_d_ = std::accumulate(dual_residual_vec.begin(), dual_residual_vec.end()-1, 0.0);
-                    if (debug_test){
-                        primal_residual.push_back(r_p_);
-                        dual_residual.push_back(r_d_);
-                    }
-
-                    // update s
-                    update_for((size_t)0, SEG_NUM, [&](size_t i){
-                        update_s(i,x.data(),s[i]);
-                    });
-
-                    // update u
-                    update_for((size_t)0, SEG_NUM, [&](size_t i){
-                        update_u(i,x.data(),u.data(),z.data(),debug_test);
-                    });
-
-                    // update v
-                    update_for((size_t)0, SEG_NUM, [&](size_t i){
-                        update_v(i,x.data(),v[i]);
-                    });
-
-                    // update w
-                    // update_for((size_t)0, SEG_NUM, [&](size_t i){
-                    //     update_w_lbfgs(x.data(),w[i],i);
-                    // });
-
-                    update_for((size_t)0, SEG_NUM, [&](size_t i){
-                        update_w_close(i,x.data(),w_dy[i]);
-                    });
-
-                    // calculate the cost function
-                    cost_ = std::accumulate(m_cost_value.begin(), m_cost_value.end(), 0.0);
-                    cost_per_iter.push_back(cost_);
-
-                    // Boyd ADMM rhos update
-                    if(debug_test){
-                        if(r_p_ > 10* r_d_){
-                            Rho *= 1.1;
-                        }
-                        else if(r_d_ > 10 * r_p_){
-                            Rho /= 1.1;
-                        }
-                    }
-                    Rho=std::min(Rho,1e20);
-                    Rho=std::max(Rho,1e-20); 
-                    rho_vec.push_back(Rho);
-                    
-                    // if((_iter >= 0 && _iter <= 30) || (_iter >= 300 && _iter <= 310))
-                    // if(_iter >= 0 && _iter <5)
-                    // {
-                    //     print("Run new Iteration: ", _iter);
-                    //     print_state(SEG_NUM-1);
-                    // }
-
-                    if (_iter >= maximum_step||(r_p_<SEG_NUM*pow(0.1,2) && r_d_<SEG_NUM*pow(0.1,2))) {
-                        
-                        auto end = std::chrono::high_resolution_clock::now();
-                        auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-                        std::cout << "optim took " << duration.count() << " milliseconds." << std::endl;
-
-                        spdlog::info("Converged at iteration: {}", _iter);
-                        spdlog::info("primal residual: {}", r_p_);
-                        spdlog::info("dual residual: {}", r_d_);
-                        spdlog::info("The cost value is: {}", cost_per_iter.back());
-
-                        break;
-                    }
-                }
-            }
-
             // Uav Trajectory Time Allocation using trapezoid rule
             void update_delta_T_(const double& Distance, double& delta_T_i)
             {
@@ -941,9 +832,6 @@ namespace top
                 }
             }
 
-            // void run(const int total_iter = 20000, const int step = 100, const int endStep = 10, const double FastStep = 0.1,bool debug_lbfgs = 1,bool debug_test = 1);
-
-            // void run_gen(const int total_iter = 20000, const int step = 100, const int endStep = 10, const double FastStep = 0.1);
 
             void visualize(){
                 // visualizer.pack(x.data(), SEG_NUM,delta_T);
@@ -1044,7 +932,6 @@ namespace top
     /* update step */
     /* *********** */
 
-            void update_x(const int i,double* x,double* u,double* z,const int& n,const int& cnt);
         
             void update_x(const int i,double* x_ptr,double* u_ptr,double* z_ptr);
             // update V_dy
@@ -1063,7 +950,6 @@ namespace top
             void update_s(const int i,double* x,VectorXd& s);
 
             // update z
-            void update_z(const int i,double* x,double* z, bool debug_test);
 
             void update_z(const int i,double* x_ptr,double* z_ptr,double* z_old_ptr);
             void update_z_bound(double* x_ptr,double* z_ptr,double* z_old_ptr);
@@ -1074,7 +960,6 @@ namespace top
 
             void update_u(const int i,double* x,double* u,double* z);
 
-            void update_u(const int i,double* x,double* u,double* z,bool);
 
             // update v
             // v^k+1 = v^k + A*x^k+1+s^k+1+b
@@ -1088,22 +973,6 @@ namespace top
                 Print_t("v over");
             }
 
-            // update w for lbfgs
-            // w^k+1 = w^k + rho*(max{0,||A_vec[iterator][j]*x||^2- v_max_2})^2
-            void update_w_lbfgs(double* x,std::vector<double>& w,const int& i)
-            {
-                // get the current local variable value
-                Map<Vector18d> x_i(&x[3*6*i]);
-                
-                // update the inequality dual variable
-                tbb::parallel_for(tbb::blocked_range<size_t>(0, A_vec[i].size()), 
-                [&] (tbb::blocked_range<size_t> r){
-                    for(size_t j = r.begin(); j < r.end(); j++){
-                        double max_item = std::max(0.0, (A_vec[i][j] * x_i).squaredNorm() -  v_max_2);
-                        w[j] += Rho * std::pow(max_item, 2);
-                    }
-                });
-            }
 
             // update w for close
             // w^k+1 = w^k + rho*(max{0,||A_vec[iterator][j]*x||^2- v_max_2})^2
@@ -1121,50 +990,13 @@ namespace top
                 });
             }
 
-            void update_r(const int i,double* x,double* z,double* z_old);
 
             void update_r_old(const int i,double* x_ptr,double* z_ptr,double* z_old_ptr);
 
-            // [0,SEGMENT]
-            void update_residual(const int i,double* x,double* z){
-                    
-                Matrix<double,5,6> PVAJS0(C2PVAJS(0));
-                Matrix<double,5,6> PVAJSf(C2PVAJS(delta_T[i]));
-                Matrix<double,10,6> PVAJS;
-                PVAJS << PVAJS0,
-                        PVAJSf;
-
-                Map<Matrix6_3d> x_i(&x[3*6*i]);
-                Matrix<double, 10, 3> x_i_pvajs = PVAJS * x_i;
-                Map<Matrix5_3d> z_0(&z[3*5*(i)]);
-                Map<Matrix5_3d> z_f(&z[3*5*(i+1)]);
-
-                Map<Matrix5_3d> z_0_old(&z_old[3*5*(i)]);
-                Map<Matrix5_3d> z_f_old(&z_old[3*5*(i+1)]);
-
-                Matrix<double, 10, 3> z_i , z_i_old;
-                z_i <<  z_0,
-                        z_f;
-
-                z_i_old <<  z_0_old,
-                            z_f_old;
-                            
-
-                primal_residual_vec[i] = (x_i_pvajs-z_i).squaredNorm();
-
-                dual_residual_vec[i] = (-Rho * PVAJS.transpose() * (z_i-z_i_old)).squaredNorm();
-                                    
-                // gap_z_vec(i) = (z_i - z_i_pre).squaredNorm();
-                // pos_gap(i) = (x_i_plus_1_pvajs0.row(0)-x_i_pvajsf.row(0)).norm();
-                // vec_gap(i)=(x_i_plus_1_pvajs0.row(1)-x_i_pvajsf.row(1)).norm();
-            }
 
             /* ********* */
             /* numercial */
             /* ********* */
-            void update_x_lbfgs(double* x,double* u,double* z,const int& i,const int& n,const int& cnt,const double& deltaT_i);
-            
-            void update_x_lbfgs_gen(double* x,double* u,double* z,const int& i,const int& n,const int& cnt,const double& deltaT_i);
 
             /* ******** */
             /* deprated */
@@ -1186,10 +1018,6 @@ namespace top
                                                 Eigen::VectorXd &g,
                                                 const int& iterator);
 
-            static inline double CostFunction_gen(  void *instance,
-                                                const Eigen::VectorXd &x,
-                                                Eigen::VectorXd &g,
-                                                const int& iterator);
 
             /**
                 * @brief Cost Function : J = x_i^T*Q*x_i
