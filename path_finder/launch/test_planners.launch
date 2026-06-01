@@ -10,14 +10,14 @@
 
   <!-- occ_map geometry, kept consistent with the TOP mockamap
        (resolution 0.25, 200x200x5 cells -> 50x50x1.25 m, centred at origin) -->
-  <arg name="map_origin_x"   value="-25.0" />
-  <arg name="map_origin_y"   value="-25.0" />
+  <arg name="map_origin_x"   value="-100.0" />
+  <arg name="map_origin_y"   value="-100.0" />
   <arg name="map_origin_z"   value="0.0" />
-  <arg name="map_size_x"     value="50.0" />
-  <arg name="map_size_y"     value="50.0" />
-  <arg name="map_size_z"     value="1.25" />
-  <arg name="resolution"     value="0.25" />
-  <arg name="inflate_radius" value="0.25" />
+  <arg name="map_size_x"     value="200.0" />
+  <arg name="map_size_y"     value="200.0" />
+  <arg name="map_size_z"     value="5.0" />
+  <arg name="resolution"     value="0.15" />
+  <arg name="inflate_radius" value="0.2" />
 
   <arg name="start_x" value="0.5" />
   <arg name="start_y" value="0.5" />
@@ -35,6 +35,10 @@
   <arg name="run_brrt" value="false" />
   <arg name="run_brrt_star" value="false" />
 
+  <!-- false: start via /initialpose, goal via /move_base_simple/goal (plans).
+       true : start AND goal both via /move_base_simple/goal, alternating. -->
+  <arg name="pair_start_goal" default="false" />
+
   <node pkg="path_finder" type="path_finder" name="path_finder_node" output="screen">
     <remap from="/start"        to="/ekf/odometry"/>
     <remap from="~rrt_star_final_path" to="/path_topic"/>
@@ -49,6 +53,7 @@
     <param name="run_rrt_sharp" value="$(arg run_rrt_sharp)" type="bool"/>
     <param name="run_brrt" value="$(arg run_brrt)" type="bool"/>
     <param name="run_brrt_star" value="$(arg run_brrt_star)" type="bool"/>
+    <param name="pair_start_goal" value="$(arg pair_start_goal)" type="bool"/>
 
     <!-- occ_map reads occ_map/*, remapped to map/* set below -->
     <remap from="~occ_map/origin_x" to="~map/x_origin" />

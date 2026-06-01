@@ -60,6 +60,14 @@ private:
     bool run_rrt_, run_rrt_star_, run_rrt_sharp_;
     bool run_brrt_, run_brrt_star_;
 
+    // Interaction mode:
+    //  pair_start_goal_ == false : start comes from /initialpose (or odom),
+    //      every /move_base_simple/goal plans from the current start.
+    //  pair_start_goal_ == true  : both come from /move_base_simple/goal,
+    //      alternating start, goal, start, goal, ... (plans on each goal).
+    bool pair_start_goal_;
+    bool awaiting_goal_ = false;   // paired mode: next goal msg is the goal (not the start)
+
 public:
     TesterPathFinder(const ros::NodeHandle &nh) : nh_(nh)
     {
@@ -113,6 +121,8 @@ public:
         nh_.param("run_rrt_sharp", run_rrt_sharp_, true);
         nh_.param("run_brrt", run_brrt_, false);
         nh_.param("run_brrt_star", run_brrt_star_, false);
+
+        nh_.param("pair_start_goal", pair_start_goal_, false);
     }
     ~TesterPathFinder(){};
 
@@ -145,11 +155,27 @@ public:
         ROS_INFO_STREAM("[path_finder] start set: [" << start_.transpose() << "]");
     }
 
-    // A new goal triggers one start -> goal plan.
+    // Goal-topic callback.
+    //  - separate mode: the message is the goal; plan from the current start.
+    //  - paired mode: messages alternate start, goal, start, goal, ...
     void goalCallback(const geometry_msgs::PoseStamped::ConstPtr &msg)
     {
-        goal_ = poseToPoint(msg->pose);
+        Eigen::Vector3d p = poseToPoint(msg->pose);
+
+        if (pair_start_goal_ && !awaiting_goal_)
+        {
+            start_ = p;
+            validateAndFindNewPos(start_);
+            vis_ptr_->visualize_a_ball(start_, 0.3, "start", visualization::Color::pink);
+            awaiting_goal_ = true;
+            ROS_INFO_STREAM("[path_finder] start set: [" << start_.transpose()
+                            << "]; send the goal next on /move_base_simple/goal");
+            return;
+        }
+
+        goal_ = p;
         validateAndFindNewPos(goal_);
+        awaiting_goal_ = false;   // paired mode: next message is a new start
         planOnce(start_, goal_);
     }
 
@@ -248,8 +274,12 @@ public:
             return;
         }
         validateAndFindNewPos(start_);
-        ROS_INFO_STREAM("[path_finder] map ready; start [" << start_.transpose()
-                        << "]. Set a goal on /move_base_simple/goal to plan.");
+        if (pair_start_goal_)
+            ROS_INFO_STREAM("[path_finder] map ready (paired mode): send start then goal, "
+                            "both on /move_base_simple/goal.");
+        else
+            ROS_INFO_STREAM("[path_finder] map ready; default start [" << start_.transpose()
+                            << "]. Set start on /initialpose, goal on /move_base_simple/goal.");
         map_wait_timer_.stop();
     }
 };
