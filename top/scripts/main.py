@@ -3,7 +3,7 @@ import time
 import numpy as np
 import cupy as cp
 import rospy
-from gcopter.msg import PolyTraj
+from top.msg import PolyTraj
 
 def publish_poly_coff(pub:rospy.Publisher,x:np.ndarray,y:np.ndarray,z:np.ndarray,t:np.ndarray):
     """

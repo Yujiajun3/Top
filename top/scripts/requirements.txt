@@ -10,5 +10,16 @@ PyQt5==5.15.11         # GUI backend (Qt5Agg) -> interactive windows without sys
 numpy==1.24.4
 
 # --- GPU algorithm scripts (scripts/main.py etc.) ---
-# CUDA 12.x toolkit detected (nvcc 12.8). Requires a working NVIDIA driver/GPU at runtime.
+# CUDA 12.x toolkit detected (nvcc 12.8). Requires a working NVIDIA driver/GPU
+# (libcuda.so.1) at runtime; cupy will not even import without it.
 cupy-cuda12x
+
+# --- ROS Python deps (main.py is a rospy node) ---
+# rospy / genpy / message types need these; the venv is isolated (no
+# --system-site-packages) to avoid an older system matplotlib shadowing ours,
+# so they must be installed explicitly. rospy itself comes from /opt/ros.
+PyYAML
+rospkg
+catkin_pkg
+netifaces
+defusedxml
